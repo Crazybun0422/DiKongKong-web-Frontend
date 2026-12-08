@@ -14,7 +14,8 @@
     "offline-tile-server": "node offline-tile-downloader-demo/server.js",
     "dev:lan": "vite --host 0.0.0.0",
     "check:admin-responsive": "node scripts/check-admin-responsive.cjs",
-    "check:admin-settings": "node scripts/check-admin-settings.cjs"
+    "check:admin-settings": "node scripts/check-admin-settings.cjs",
+    "check:drone-merge": "node --test scripts/check-drone-merge.mjs"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
@@ -26,6 +27,7 @@
     "element-china-area-data": "^6.1.0",
     "jszip": "^3.10.1",
     "lucide-react": "^0.468.0",
+    "matter-js": "0.20.0",
     "quill": "^1.3.7",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

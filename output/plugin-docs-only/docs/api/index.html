@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111413">
+  <meta name="description" content="低空星球适飞区 API 与微信小程序插件接入：UOM 适飞区、大疆区域、临时禁飞与公告。">
+  <title>API接入文档 · 低空星球</title>
+  <link rel="icon" href="/assets/logo-C2MSDqd2.png" type="image/png">
+  <link rel="stylesheet" crossorigin href="/assets/api-document-BZFb3XVk.css">
+</head>
+<body class="docs-page">
+  <header class="header wrap">
+    <a class="brand" href="/" aria-label="低空星球首页"><span class="brand-mark"><img src="/assets/logo-C2MSDqd2.png" alt="低空星球 Logo" width="1232" height="1232"></span><span>低空星球</span></a>
+    <nav aria-label="主导航"><a class="api-entry" href="/">返回首页 <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main class="docs-layout wrap">
+    <aside class="docs-sidebar">
+      <nav class="docs-tabs" aria-label="接入方式"><a href="./" aria-current="page">API接入</a><a href="./plugin.html">插件接入</a></nav>
+      <details open>
+        <summary>文档目录</summary>
+        <nav class="docs-toc" aria-label="文档目录"><a href="#section-1">1. 服务地址与鉴权</a>
+<a href="#section-2">2. 图层切换规则</a>
+<a href="#section-3">3. 获取 PNG 图层目录</a>
+<a href="#section-4">4. 获取 PNG 瓦片</a>
+<a href="#section-5">5. 按可视区域查询 KML</a>
+<a href="#section-6">6. 按中心点附近查询 KML</a>
+<a href="#section-7">7. 下载 KML 文件</a>
+<a href="#section-8">8. 完整调用逻辑</a>
+<a href="#section-9">9. 状态码</a>
+<a href="#section-10">10. 接入检查清单</a>
+<a href="#section-11">11. 大疆飞行区域（前端直连）</a>
+<a href="#section-12">12. 临时禁飞与公告</a>
+<a href="#section-13">13. 三类图层与订阅规则</a></nav>
+      </details>
+      <a class="docs-download" href="./suitable-fly-zone.md" download="适飞区图层API接入文档.md">下载 Markdown 原文 <span aria-hidden="true">↓</span></a>
+    </aside>
+    <article class="docs-content"><h1>适飞区图层 API 接入文档</h1>
+<p>通过接入适飞区 API，平台可在自己的地图中展示 UOM 适飞区和临时禁飞区，并查询禁飞公告，使用现有订阅服务的 AuthToken。大疆图层沿用星球小程序的前端直连方式，与订阅 API 独立。</p>
+<p>文档版本：V2.2 · 更新时间：2026-11-15</p>
+<p>适合需要自主开发地图和交互的 App、Web 或小程序。已有微信小程序、希望直接嵌入完整查询界面的平台，可使用<a href="./plugin.html">插件接入</a>。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>数据</th>
+<th>接口</th>
+<th>坐标系</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UOM 适飞区</td>
+<td><code>catalog</code>、<code>tiles/**</code>、<code>kml/**</code></td>
+<td>WGS84，绘制到腾讯地图前转换为 GCJ-02</td>
+</tr>
+<tr>
+<td>大疆飞行区域</td>
+<td>前端直连 <code>flysafe-api.dji.com</code>，见第 11 节</td>
+<td>WGS84，绘制前转换为 GCJ-02</td>
+</tr>
+<tr>
+<td>临时禁飞及公告</td>
+<td><code>temporary-zones</code>、<code>temporary-zones/nearby</code>、<code>temporary-zones/{id}/announcement</code></td>
+<td>GCJ-02，直接绘制</td>
+</tr>
+</tbody></table>
+</div><p>新增临时禁飞接口需要服务端部署 V2.1 对应代码。原 PNG / KML 接口路径及鉴权保持兼容。大疆无需业务后端转发，数据区分不同机型；地图结果不构成飞行许可。</p>
+<h2 id="section-1">1. 服务地址与鉴权</h2>
+<p>服务地址：</p>
+<pre><code class="language-text">https://skylane.cn/api/open/v1/suitable-fly-zone
+</code></pre>
+<p>所有接口都由业务后端直接提供，不经过静态资源 CDN。每次请求必须携带 B 端“API 接入管理”生成的 AuthToken：</p>
+<pre><code class="language-http">Authorization: Bearer &lt;AuthToken&gt;
+</code></pre>
+<p>“API 接入管理”支持为 Token 配置可选的“绑定小程序 AppID”。绑定后，所有订阅路径还必须携带以下请求头，值必须与绑定一致；未绑定的旧订阅保持兼容。</p>
+<pre><code class="language-http">X-Mini-Program-AppId: wx0123456789abcdef
+</code></pre>
+<p>缺少或不匹配 AppID 返回 403，<code>data.code</code> 为 <code>MINI_PROGRAM_APP_ID_MISMATCH</code>；服务到期返回 403、<code>data.code=EXPIRED</code>。PNG、KML、目录、临时禁飞和公告全部执行绑定校验。AppID 为公开标识，不能替代 Token 或宿主身份认证；网关应从已验证会话及服务端配置确定 AppID，不能把客户端任意声明当作已验证身份。微信插件的宿主/网关示例见<a href="./plugin.html">插件接入</a>。</p>
+<p>示例：</p>
+<pre><code class="language-bash">curl \
+  -H &#39;Authorization: Bearer YOUR_AUTH_TOKEN&#39; \
+  &#39;https://skylane.cn/api/open/v1/suitable-fly-zone/catalog&#39;
+</code></pre>
+<p>AuthToken 不得放在 URL 或日志中。受控联调页面可以使用 <code>fetch + Authorization</code> 获取 PNG Blob 后交给地图组件渲染；这会让 AuthToken 进入浏览器运行时，仅适用于测试。正式公开页面建议使用短期凭证或由调用方自己的后端/API 网关转发。</p>
+<h2 id="section-2">2. 图层切换规则</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>地图缩放级别</th>
+<th>数据形式</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>zoom &lt; 4</code></td>
+<td>不加载</td>
+<td>清除适飞区图层</td>
+</tr>
+<tr>
+<td><code>4 ≤ zoom ≤ 13</code></td>
+<td>PNG XYZ 瓦片</td>
+<td>使用目录接口返回的 <code>urlTemplate</code></td>
+</tr>
+<tr>
+<td><code>zoom &gt; 13</code></td>
+<td>KML 矢量瓦片</td>
+<td>查询当前可视区域并绘制 Polygon/LineString</td>
+</tr>
+</tbody></table>
+</div><p><code>zoom = 13</code> 使用 PNG，<code>zoom = 14</code> 开始使用 KML。PNG 与 KML 坐标均为 WGS84；目标地图使用 GCJ-02 时，应在计算或绘制前完成坐标转换。</p>
+<h2 id="section-3">3. 获取 PNG 图层目录</h2>
+<h3>请求</h3>
+<pre><code class="language-http">GET /api/open/v1/suitable-fly-zone/catalog
+Authorization: Bearer &lt;AuthToken&gt;
+</code></pre>
+<h3>响应示例</h3>
+<pre><code class="language-json">{
+  &quot;success&quot;: true,
+  &quot;message&quot;: {
+    &quot;en&quot;: &quot;okay&quot;,
+    &quot;zh&quot;: &quot;操作成功&quot;
+  },
+  &quot;data&quot;: {
+    &quot;version&quot;: &quot;20260517&quot;,
+    &quot;tileCoordSystem&quot;: &quot;WGS84&quot;,
+    &quot;routePrefix&quot;: &quot;https://skylane.cn/api/open/v1/suitable-fly-zone/tiles&quot;,
+    &quot;layers&quot;: [
+      {
+        &quot;layerKey&quot;: &quot;collected_exact_geojson_merged_geojson_tiles&quot;,
+        &quot;minZoom&quot;: 4,
+        &quot;maxZoom&quot;: 13,
+        &quot;tileSize&quot;: 256,
+        &quot;variants&quot;: [
+          {
+            &quot;color&quot;: &quot;current&quot;,
+            &quot;directoryName&quot;: &quot;collected_exact_geojson_merged_geojson_tiles_current&quot;,
+            &quot;urlTemplate&quot;: &quot;https://skylane.cn/api/open/v1/suitable-fly-zone/tiles/collected_exact_geojson_merged_geojson_tiles/current/{z}/{x}/{y}.png&quot;
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+<p>客户端不得硬编码 <code>version</code>、图层目录或颜色列表，应以目录响应为准。默认颜色可选择 <code>color=current</code>；找不到时选择 <code>variants[0]</code>。</p>
+<h2 id="section-4">4. 获取 PNG 瓦片</h2>
+<p>使用目录返回的 <code>urlTemplate</code> 替换 <code>{z}</code>、<code>{x}</code>、<code>{y}</code>，并继续携带 AuthToken：</p>
+<pre><code class="language-http">GET /api/open/v1/suitable-fly-zone/tiles/{layerKey}/{variant}/{z}/{x}/{y}.png
+Authorization: Bearer &lt;AuthToken&gt;
+</code></pre>
+<p>示例：</p>
+<pre><code class="language-bash">curl \
+  -H &#39;Authorization: Bearer YOUR_AUTH_TOKEN&#39; \
+  &#39;https://skylane.cn/api/open/v1/suitable-fly-zone/tiles/collected_exact_geojson_merged_geojson_tiles/current/13/6665/3425.png&#39; \
+  --output tile.png
+</code></pre>
+<p>成功响应：</p>
+<pre><code class="language-http">HTTP/1.1 200 OK
+Content-Type: image/png
+Cache-Control: private, max-age=3600
+</code></pre>
+<p>瓦片使用标准 Web Mercator XYZ 编号，<code>y</code> 从北向南递增，不是 TMS。</p>
+<p>经纬度转 XYZ：</p>
+<pre><code class="language-javascript">function lonLatToTile(lng, lat, zoom) {
+  const n = 2 ** zoom;
+  const safeLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+  const latRad = safeLat * Math.PI / 180;
+  return {
+    x: Math.floor((lng + 180) / 360 * n),
+    y: Math.floor(
+      (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n
+    )
+  };
+}
+</code></pre>
+<h2 id="section-5">5. 按可视区域查询 KML</h2>
+<h3>请求</h3>
+<pre><code class="language-http">GET /api/open/v1/suitable-fly-zone/kml/tiles
+Authorization: Bearer &lt;AuthToken&gt;
+</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>类型</th>
+<th>必填</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>minLng</code></td>
+<td>number</td>
+<td>是</td>
+<td>WGS84 西南角经度</td>
+</tr>
+<tr>
+<td><code>minLat</code></td>
+<td>number</td>
+<td>是</td>
+<td>WGS84 西南角纬度</td>
+</tr>
+<tr>
+<td><code>maxLng</code></td>
+<td>number</td>
+<td>是</td>
+<td>WGS84 东北角经度</td>
+</tr>
+<tr>
+<td><code>maxLat</code></td>
+<td>number</td>
+<td>是</td>
+<td>WGS84 东北角纬度</td>
+</tr>
+<tr>
+<td><code>layerKey</code></td>
+<td>string</td>
+<td>否</td>
+<td>不传时使用当前默认 KML 图层</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td>否</td>
+<td>返回上限，建议 <code>48</code></td>
+</tr>
+</tbody></table>
+</div><p>示例：</p>
+<pre><code class="language-bash">curl \
+  -H &#39;Authorization: Bearer YOUR_AUTH_TOKEN&#39; \
+  &#39;https://skylane.cn/api/open/v1/suitable-fly-zone/kml/tiles?minLng=112.90&amp;minLat=28.20&amp;maxLng=112.96&amp;maxLat=28.26&amp;limit=48&#39;
+</code></pre>
+<p>建议将当前视口四周额外扩展约 60%，并在视口稳定约 180ms 后查询，减少拖动过程中的重复请求。</p>
+<h3>响应示例</h3>
+<pre><code class="language-json">{
+  &quot;success&quot;: true,
+  &quot;message&quot;: {
+    &quot;en&quot;: &quot;okay&quot;,
+    &quot;zh&quot;: &quot;操作成功&quot;
+  },
+  &quot;data&quot;: {
+    &quot;version&quot;: &quot;20260517&quot;,
+    &quot;layerKey&quot;: &quot;geojson_kml_tiles/tile13&quot;,
+    &quot;tileZoom&quot;: 13,
+    &quot;matchedTileCount&quot;: 1,
+    &quot;returnedTileCount&quot;: 1,
+    &quot;tiles&quot;: [
+      {
+        &quot;z&quot;: 13,
+        &quot;x&quot;: 6665,
+        &quot;y&quot;: 3425,
+        &quot;relativePath&quot;: &quot;13/6665/3425.kml&quot;,
+        &quot;url&quot;: &quot;https://skylane.cn/api/open/v1/suitable-fly-zone/kml/13/6665/3425.kml?layerKey=geojson_kml_tiles%2Ftile13&quot;,
+        &quot;downloadUrl&quot;: &quot;https://skylane.cn/api/open/v1/suitable-fly-zone/kml/13/6665/3425.kml?layerKey=geojson_kml_tiles%2Ftile13&quot;,
+        &quot;fileSize&quot;: 2507,
+        &quot;featureCount&quot;: 2,
+        &quot;bbox&quot;: {
+          &quot;minLng&quot;: 112.8955078125,
+          &quot;minLat&quot;: 28.22697003891833,
+          &quot;maxLng&quot;: 112.939453125,
+          &quot;maxLat&quot;: 28.265682390146473
+        }
+      }
+    ]
+  }
+}
+</code></pre>
+<p><code>tileZoom=13</code> 是 KML 文件的存储网格级别，不是当前地图必须使用的缩放级别。当 <code>matchedTileCount &gt; returnedTileCount</code> 时，应缩小查询范围。</p>
+<h2 id="section-6">6. 按中心点附近查询 KML</h2>
+<pre><code class="language-http">GET /api/open/v1/suitable-fly-zone/kml/tiles/nearby
+Authorization: Bearer &lt;AuthToken&gt;
+</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>类型</th>
+<th>必填</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>longitude</code></td>
+<td>number</td>
+<td>是</td>
+<td>WGS84 中心经度</td>
+</tr>
+<tr>
+<td><code>latitude</code></td>
+<td>number</td>
+<td>是</td>
+<td>WGS84 中心纬度</td>
+</tr>
+<tr>
+<td><code>radiusMeters</code></td>
+<td>number</td>
+<td>是</td>
+<td>查询半径，建议 <code>5000</code></td>
+</tr>
+<tr>
+<td><code>layerKey</code></td>
+<td>string</td>
+<td>否</td>
+<td>不传时使用默认图层</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td>否</td>
+<td>返回上限，建议 <code>48</code></td>
+</tr>
+</tbody></table>
+</div><pre><code class="language-bash">curl \
+  -H &#39;Authorization: Bearer YOUR_AUTH_TOKEN&#39; \
+  &#39;https://skylane.cn/api/open/v1/suitable-fly-zone/kml/tiles/nearby?longitude=112.928&amp;latitude=28.228&amp;radiusMeters=5000&amp;limit=48&#39;
+</code></pre>
+<h2 id="section-7">7. 下载 KML 文件</h2>
+<p>直接请求查询响应中的 <code>tiles[].url</code>，每个文件请求都必须携带 AuthToken：</p>
+<pre><code class="language-bash">curl \
+  -H &#39;Authorization: Bearer YOUR_AUTH_TOKEN&#39; \
+  &#39;https://skylane.cn/api/open/v1/suitable-fly-zone/kml/13/6665/3425.kml?layerKey=geojson_kml_tiles%2Ftile13&#39; \
+  --output 3425.kml
+</code></pre>
+<p>成功响应：</p>
+<pre><code class="language-http">HTTP/1.1 200 OK
+Content-Type: application/vnd.google-earth.kml+xml
+Cache-Control: private, max-age=3600
+</code></pre>
+<p>KML 处理建议：</p>
+<ol>
+<li>按 UTF-8 XML 解析。</li>
+<li>读取 <code>Polygon</code>、内环和 <code>LineString</code>。</li>
+<li>坐标为 WGS84；目标地图使用 GCJ-02 时先转换。</li>
+<li>使用 <code>z/x/y</code> 作为缓存键，建议最多缓存 96 个已解析文件。</li>
+<li>单个 KML 加载失败时不要阻塞其他文件。</li>
+</ol>
+<h2 id="section-8">8. 完整调用逻辑</h2>
+<pre><code class="language-javascript">const API_BASE = &#39;https://skylane.cn/api/open/v1/suitable-fly-zone&#39;;
+const AUTH_TOKEN = process.env.AUTH_TOKEN;
+
+async function apiFetch(url) {
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${AUTH_TOKEN}` }
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response;
+}
+
+async function refreshSuitableFlyZone({ zoom, bounds }) {
+  if (zoom &lt; 4) {
+    clearSuitableFlyZoneLayers();
+    return;
+  }
+
+  if (zoom &lt;= 13) {
+    const catalogBody = await (await apiFetch(`${API_BASE}/catalog`)).json();
+    const layer = catalogBody.data.layers[0];
+    const variant = layer.variants.find(item =&gt; item.color === &#39;current&#39;) || layer.variants[0];
+    renderAuthenticatedPngTiles(variant.urlTemplate, AUTH_TOKEN);
+    clearKmlGraphics();
+    return;
+  }
+
+  const params = new URLSearchParams({ ...bounds, limit: &#39;48&#39; });
+  const result = await (await apiFetch(`${API_BASE}/kml/tiles?${params}`)).json();
+  const resources = await Promise.all(
+    result.data.tiles.map(async tile =&gt; parseKml(await (await apiFetch(tile.url)).text()))
+  );
+  renderKmlGraphics(resources);
+  clearPngTiles();
+}
+</code></pre>
+<p>示例代码默认运行在服务端。受控联调页面也可以直接执行 <code>apiFetch</code>；PNG 需要先通过带 Authorization 的 <code>fetch</code> 获取 Blob URL，不能直接把受保护 URL交给不支持自定义 Header 的图片组件。</p>
+<h2 id="section-9">9. 状态码</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>HTTP 状态码</th>
+<th>场景</th>
+<th>处理建议</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>200</code></td>
+<td>请求成功</td>
+<td>继续处理目录、PNG 或 KML</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>参数缺失或格式错误</td>
+<td>检查经纬度、范围和 <code>limit</code></td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>AuthToken 缺失或无效</td>
+<td>检查 Authorization 请求头</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>AuthToken 对应服务已到期</td>
+<td>联系服务方续期</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>图层或瓦片不存在</td>
+<td>视为空瓦片，不要无限重试</td>
+</tr>
+<tr>
+<td><code>500</code></td>
+<td>服务内部异常</td>
+<td>记录请求时间和坐标后联系服务方</td>
+</tr>
+</tbody></table>
+</div><h2 id="section-10">10. 接入检查清单</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 所有请求均访问 <code>https://skylane.cn/api/open/v1/suitable-fly-zone/**</code>。</li>
+<li><input disabled="" type="checkbox"> 所有请求均携带 <code>Authorization: Bearer &lt;AuthToken&gt;</code>。</li>
+<li><input disabled="" type="checkbox"> AuthToken 没有出现在 URL 和日志中；正式公开页面没有暴露长期 Token。</li>
+<li><input disabled="" type="checkbox"> 启动时读取目录，未硬编码版本和图层目录。</li>
+<li><input disabled="" type="checkbox"> <code>zoom=13</code> 使用 PNG，<code>zoom=14</code> 开始使用 KML。</li>
+<li><input disabled="" type="checkbox"> PNG 使用 XYZ 编号，未将 <code>y</code> 当成 TMS。</li>
+<li><input disabled="" type="checkbox"> WGS84 与目标地图坐标系之间已正确转换。</li>
+<li><input disabled="" type="checkbox"> KML 查询设置了合理缓冲区、请求防抖和 <code>limit</code>。</li>
+<li><input disabled="" type="checkbox"> 已处理 <code>401</code>、<code>403</code>、<code>404</code> 和单瓦片加载失败。</li>
+</ul>
+<h2 id="section-11">11. 大疆飞行区域（前端直连）</h2>
+<p>沿用现有星球小程序的大疆接口，由插件内 <code>wx.request</code> 直接访问，不经过业务后端或订阅网关，不发送 AuthToken，也不受 API 订阅有效期控制。</p>
+<pre><code class="language-http">GET https://flysafe-api.dji.com/api/qep/geo/feedback/areas/in_rectangle?ltlng=112.90&amp;ltlat=28.26&amp;rblng=112.96&amp;rblat=28.20&amp;drone=spark&amp;level=2,6,1,4,3,7,8,10&amp;zones_mode=flysafe_website&amp;country=CN
+</code></pre>
+<p>查询矩形使用 <strong>WGS84</strong>，<code>ltlng/ltlat</code> 为左上角，<code>rblng/rblat</code> 为右下角。插件限制经度 -180～180、纬度 -85～85，每个方向跨度不超过 20 度；更大视野请放大后查询。<code>drone</code> 是大疆机型标识，默认 <code>spark</code>，应按平台服务的实际机型配置，不能把一个机型的结果视为全部机型结果。</p>
+<p>大疆返回原始结构，不是订阅 API 的 <code>ApiResponse</code>。插件读取 <code>data.areas</code>，兼容原小程序处理的其他区域数组位置。<code>areas</code> 保留区域名称、等级、圆心半径、多边形、子区域及生效时间等字段；存在子区域时按子区域实际边界绘制，不把父级搜索半径当作禁飞边界。</p>
+<pre><code class="language-json">{&quot;code&quot;:0,&quot;data&quot;:{&quot;areas&quot;:[]}}
+</code></pre>
+<p>插件提供方需配置 <code>https://flysafe-api.dji.com</code> 的 request 合法域名并在真机验证。HTTP 失败、业务错误和区域数组缺失均显示“大疆数据不可用”，不会伪装为空区域。该直连实现针对微信小程序；Web 接入需另行确认上游跨域策略。</p>
+<p>以上为空结果的结构示例。客户端需要处理 <code>polygon_points</code> 的 Ring / Polygon / MultiPolygon 和 <code>sub_areas</code>，以及 <code>lng</code>、<code>lat</code>、<code>radius</code> 圆形。坐标转为 GCJ-02 后绘制，半径单位米。</p>
+<h2 id="section-12">12. 临时禁飞与公告</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>接口（以下路径均接在服务地址之后）</th>
+<th>参数</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /temporary-zones</code></td>
+<td><code>page</code> 从 0 开始，默认 0；<code>size</code> 为 1～100，默认 20</td>
+<td>全国生效中及待生效临时禁飞公告，按创建时间倒序</td>
+</tr>
+<tr>
+<td><code>GET /temporary-zones/nearby</code></td>
+<td><code>longitude</code>、<code>latitude</code>、<code>radiusInKilometers</code></td>
+<td>GCJ-02 中心点附近与搜索范围相交的区域；半径为 (0,300] km，默认 50</td>
+</tr>
+<tr>
+<td><code>GET /temporary-zones/{id}/announcement</code></td>
+<td>已保存禁飞区的 <code>id</code></td>
+<td>公告标题、发布单位、正文、原文地址和附件；不存在返回 404</td>
+</tr>
+</tbody></table>
+</div><p>这三类接口都需要同一个订阅 AuthToken。它们读取与星球小程序一致的已保存禁飞区；未发布素材不在结果中。分页返回 <code>data.content/page/size/totalElements/totalPages</code>，附近查询返回 <code>data</code> 数组。</p>
+<p>区域字段：<code>id/name/type/coordinates/circle/pathDistanceMeters/extra/effectiveFrom/effectiveTo/effectivePeriods/wechatLink/coordinateSystem/announcement</code>。</p>
+<ul>
+<li><code>coordinateSystem</code> 为 <strong>GCJ-02</strong>，不要再次偏移坐标。</li>
+<li><code>POLYGON</code> / <code>RECTANGLE</code> 使用 <code>coordinates: [{longitude,latitude}, ...]</code>。</li>
+<li><code>CIRCLE</code> 使用 <code>circle: {longitude,latitude,radiusMeters}</code>。</li>
+<li><code>PATH</code> 使用折线 <code>coordinates</code> 与向两侧各扩展的 <code>pathDistanceMeters</code>；不能直接把米数当作屏幕线宽。</li>
+<li><code>extra</code> 是同一公告下的其他区域，必须完整绘制。</li>
+<li><code>effectivePeriods</code> 为完整时段数组，时间是 Unix <strong>秒</strong>；任意一个时段命中即处于生效中，时段间隙仍可能有下一段待生效，不能把首尾时间合并成连续管制。</li>
+<li><code>announcement</code> 包含 <code>title/publisher/publishedAt/content/sourceUrl/attachments</code>。正文已由后端清洗；图片、附件的 <code>/api/...</code> 相对地址需加服务站点域名。旧数据无正文时保留 <code>wechatLink</code>。</li>
+</ul>
+<pre><code class="language-http">GET /api/open/v1/suitable-fly-zone/temporary-zones/nearby?longitude=112.9388&amp;latitude=28.2282&amp;radiusInKilometers=30
+Authorization: Bearer &lt;AuthToken&gt;
+</code></pre>
+<h2 id="section-13">13. 三类图层与订阅规则</h2>
+<p>标准 / 卫星是底图切换；UOM / 大疆 / 临时禁飞是三个独立覆盖层开关，可以组合开启。插件中没有 VIP、会员图层或签到入口。UOM 与临时禁飞使用现有 API 订阅期限判断访问权限，续期仍在“API 接入管理”完成；大疆由前端直接查询，独立处理请求结果。</p>
+<p>所有错误都应可见：接口未部署、鉴权失败、上游不可用、查询截断时提示用户重试或放大；不要将失败展示为“安全可飞”。天气由接入方配置的天气服务提供，不属于订阅空域数据。</p>
+</article>
+  </main>
+  <footer class="docs-footer wrap"><a href="/">← 返回低空星球</a><a href="#">回到顶部 ↑</a></footer>
+</body>
+</html>

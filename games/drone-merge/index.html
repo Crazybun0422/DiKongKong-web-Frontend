@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d2229">
+  <meta name="description" content="合成大疆：7 级无人机图片合成，每 0.3 秒自动发射，左右移动控制落点，相同机型碰撞升级。">
+  <title>合成大疆 · 低空星球</title>
+  <link rel="icon" href="/src/games/drone-merge/assets/drone.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="identity"><img src="/src/games/drone-merge/assets/drone.svg" alt=""><div><h1>合成大疆</h1><span>低空星球 · PLAY LAB</span></div></div>
+      <a class="home-link" href="/">返回官网 <span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="game-column" aria-label="合成大疆游戏">
+      <div class="scoreboard">
+        <div class="score-main"><span>本局得分</span><strong id="score">0</strong></div>
+        <div><span>历史最佳</span><strong id="best">0</strong></div>
+        <div class="next-block"><span>自动发射</span><canvas id="next" width="112" height="96" aria-label="固定发射最低级：博坦 ATOM SE"></canvas></div>
+      </div>
+      <div class="playfield" id="playfield">
+        <div class="board-topline"><span id="status-label"><i></i> 自动发射中</span><span id="level-label">1 / 7 · 博坦 ATOM SE</span></div>
+        <canvas id="game" width="1040" height="1320" tabindex="0" role="application" aria-label="合成大疆，共 7 级。每 0.3 秒自动发射最低级博坦 ATOM SE，只需左右移动鼠标、拖动手指或按左右方向键调整落点，P 暂停。"></canvas>
+        <div class="pause-layer hidden" id="pause-layer"><span class="pause-mark">Ⅱ</span><h2>已暂停</h2><button class="primary" id="resume">继续合成 <span>→</span></button></div>
+      </div>
+      <div class="controls"><button id="restart"><span>↻</span> 重新开始</button><button id="pause"><span>Ⅱ</span> 暂停</button><button id="sound" aria-pressed="false"><span>♪</span> 音效关</button></div>
+    </main>
+  </div>
+  <dialog id="modal"><button id="close-modal" class="close-button" aria-label="关闭">×</button><div id="modal-content"></div></dialog>
+  <noscript>请开启 JavaScript 后游玩。</noscript>
+  <script type="module" src="/src/games/drone-merge/main.mjs"></script>
+</body>
+</html>

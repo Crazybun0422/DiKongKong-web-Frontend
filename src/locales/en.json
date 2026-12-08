@@ -276,6 +276,11 @@
     "saveFailed": "Failed to save. Please retry."
   },
   "orders": {
+    "billPlaceholder": "Order, WeChat transaction or merchant bill number",
+    "checkBill": "Check WeChat bill",
+    "wxpayNumber": "WeChat Pay transaction",
+    "channelNumber": "Merchant bill number",
+    "billCheckFailed": "Unable to check the WeChat bill",
     "summary": {
       "title": "New Orders"
     },
@@ -300,6 +305,7 @@
       "repair": "Reconcile"
     },
     "status": {
+      "pendingDelivery": "Paid, awaiting fulfillment",
       "waitingPayment": "Awaiting payment",
       "cancelled": "Cancelled",
       "refundPending": "Refund pending",
@@ -403,6 +409,7 @@
     },
     "circle": {
       "subtitle": "Review and manage low altitude circle submissions.",
+      "searchPlaceholder": "Search name, introduction, region or owner ID",
       "tabs": {
         "all": "All",
         "pending": "Pending",

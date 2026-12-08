@@ -24,6 +24,7 @@ export const fetchAdminLowAltitudeCircles = async ({
   page = 1,
   size = 10,
   status = LOW_ALTITUDE_CIRCLE_REVIEW_STATUS.ALL,
+  keyword = '',
 } = {}) => {
   const params = {
     page: Math.max(page - 1, 0),
@@ -32,6 +33,7 @@ export const fetchAdminLowAltitudeCircles = async ({
   if (status && status !== LOW_ALTITUDE_CIRCLE_REVIEW_STATUS.ALL) {
     params.status = status
   }
+  if (keyword.trim()) params.keyword = keyword.trim()
   const response = await http.get('/admin/low-altitude-circles', { params })
   const payload = normalizePagePayload(response, {})
   return {
@@ -96,9 +98,10 @@ export const fetchAdminLowAltitudeCircleReceipts = async (circleId, {
   }
 }
 
-export const startLowAltitudeCircleExport = async ({ all = false, ids = [], status } = {}) => {
+export const startLowAltitudeCircleExport = async ({ all = false, ids = [], status, keyword = '' } = {}) => {
   const payload = { all, ids }
   if (status && status !== LOW_ALTITUDE_CIRCLE_REVIEW_STATUS.ALL) payload.status = status
+  if (all && keyword.trim()) payload.keyword = keyword.trim()
   const response = await http.post('/admin/low-altitude-circles/batch/export/jobs', payload)
   return normalizePagePayload(response, {})
 }

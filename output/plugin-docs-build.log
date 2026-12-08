@@ -1,0 +1,58 @@
+vite v7.1.12 building for production...
+transforming...
+node_modules/sonner/dist/index.mjs (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/sonner/dist/index.mjs" was ignored.
+✓ 5073 modules transformed.
+
+<--- Last few GCs --->
+
+[25452:000001D697AE6000]    17631 ms: Scavenge 741.5 (775.7) -> 738.8 (775.9) MB, pooled: 4 MB, 2.71 / 0.00 ms  (average mu = 0.871, current mu = 0.312) allocation failure; 
+[25452:000001D697AE6000]    18052 ms: Mark-Compact 748.3 (783.3) -> 746.3 (783.8) MB, pooled: 4 MB, 407.57 / 0.00 ms  (average mu = 0.712, current mu = 0.130) allocation failure; scavenge might not succeed
+
+
+<--- JS stacktrace --->
+
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 00007FF6F1964BB7 void __cdecl node::SetCppgcReference(class v8::Isolate * __ptr64,class v8::Local<class v8::Object>,void * __ptr64)+21127
+ 2: 00007FF6F18C4C6B DSA_meth_get_flags+102619
+ 3: 00007FF6F24D2A11 private: void __cdecl v8::Isolate::ReportExternalAllocationLimitReached(void) __ptr64+65
+ 4: 00007FF6F24BF4C6 public: bool __cdecl v8::Function::Experimental_IsNopFunction(void)const __ptr64+3318
+ 5: 00007FF6F231BB10 protected: __cdecl v8::internal::StrongRootAllocatorBase::StrongRootAllocatorBase(class v8::Isolate * __ptr64) __ptr64+33904
+ 6: 00007FF6F231819A protected: __cdecl v8::internal::StrongRootAllocatorBase::StrongRootAllocatorBase(class v8::Isolate * __ptr64) __ptr64+19194
+ 7: 00007FF6F232E74C public: class v8::HeapProfiler * __ptr64 __cdecl v8::Isolate::GetHeapProfiler(void) __ptr64+8012
+ 8: 00007FF6F232EFCA public: class v8::HeapProfiler * __ptr64 __cdecl v8::Isolate::GetHeapProfiler(void) __ptr64+10186
+ 9: 00007FF6F233FA1B public: class v8::HeapProfiler * __ptr64 __cdecl v8::Isolate::GetHeapProfiler(void) __ptr64+78363
+10: 00007FF6F200BDEB private: __cdecl v8::base::AddressSpaceReservation::AddressSpaceReservation(void * __ptr64,unsigned __int64) __ptr64+324187
+11: 00007FF6F258E46E public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+727662
+12: 00007FF6F25BB348 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+911688
+13: 00007FF6F24EE692 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+72850
+14: 00007FF6F24EE692 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+72850
+15: 00007FF6F24EE692 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+72850
+16: 00007FF6F25C377E public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+945534
+17: 00007FF6F24EE692 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+72850
+18: 00007FF6F24EE692 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+72850
+19: 00007FF6F252E077 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+333431
+20: 00007FF6F260E629 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+1252393
+21: 00007FF6F251DF23 public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+267555
+22: 00007FF6F24EC18B public: bool __cdecl v8::PropertyDescriptor::writable(void)const __ptr64+63371
+23: 00007FF6F23A4374 public: unsigned __int64 __cdecl v8::Isolate::NumberOfHeapSpaces(void) __ptr64+2580
+24: 00007FF6F23A444B public: unsigned __int64 __cdecl v8::Isolate::NumberOfHeapSpaces(void) __ptr64+2795
+25: 00007FF6F23A5074 public: unsigned __int64 __cdecl v8::Isolate::NumberOfHeapSpaces(void) __ptr64+5908
+26: 00007FF6F237C116 public: bool __cdecl v8::base::CPU::has_sse41(void)const __ptr64+1574
+27: 00007FF6F237BE30 public: bool __cdecl v8::base::CPU::has_sse41(void)const __ptr64+832
+28: 00007FF6F19A6BFF public: __cdecl node::CallbackScope::~CallbackScope(void) __ptr64+527
+29: 00007FF6F19A6A24 public: __cdecl node::CallbackScope::~CallbackScope(void) __ptr64+52
+30: 00007FF6F1904379 node_module_register+4857
+31: 00007FF6F19DA570 uv_timer_stop+832
+32: 00007FF6F19DA75A uv_timer_stop+1322
+33: 00007FF6F19D68FB uv_update_time+475
+34: 00007FF6F19D6446 uv_run+886
+35: 00007FF6F19A61F5 class v8::Maybe<int> __cdecl node::SpinEventLoop(class node::Environment * __ptr64)+389
+36: 00007FF6F1867868 public: class v8_inspector::protocol::Binary & __ptr64 __cdecl v8_inspector::protocol::Binary::operator=(class v8_inspector::protocol::Binary const & __ptr64) __ptr64+129928
+37: 00007FF6F190F753 int __cdecl node::Start(int,char * __ptr64 * __ptr64 const)+4867
+38: 00007FF6F190E46E int __cdecl node::Start(int,char * __ptr64 * __ptr64 const)+30
+39: 00007FF6F166B1EC AES_cbc_encrypt+152028
+40: 00007FF6F322D5E4 inflateValidate+40756
+41: 00007FF809F67374 BaseThreadInitThunk+20
+42: 00007FF80B1BCC91 RtlUserThreadStart+33

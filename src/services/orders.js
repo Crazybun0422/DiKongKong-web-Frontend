@@ -10,10 +10,11 @@ const normalizeOrder = (order = {}) => {
   }
 }
 
-export const fetchOrders = async ({ page = 1, size = 10 } = {}) => {
+export const fetchOrders = async ({ page = 1, size = 10, number = '' } = {}) => {
   const params = {
     page: Math.max(page - 1, 0),
     size,
+    number: number.trim() || undefined,
   }
 
   const { data } = await http.get('/orders', { params })
@@ -28,6 +29,11 @@ export const fetchOrders = async ({ page = 1, size = 10 } = {}) => {
     totalElements: payload.totalElements || 0,
     totalPages: payload.totalPages || 0,
   }
+}
+
+export const checkVirtualBill = async (orderId) => {
+  const { data } = await http.post('/payments/virtual/admin/bill/' + encodeURIComponent(orderId))
+  return data.data
 }
 
 export const fetchOrderByReference = async (referenceId) => {

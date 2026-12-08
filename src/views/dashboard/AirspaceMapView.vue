@@ -4,7 +4,7 @@ import { Input, Modal, message } from 'ant-design-vue'
 import COS from 'cos-js-sdk-v5'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { DeleteOutlined, EnvironmentOutlined, UploadOutlined } from '@ant-design/icons-vue'
+import { DeleteOutlined, EnvironmentOutlined, InfoCircleOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import { fetchMarkers, reviewMarker, MARKER_REVIEW_STATUS, MARKER_SORT_BY } from '../../services/markers'
 import {
   fetchAdminLowAltitudeCircles,
@@ -40,6 +40,7 @@ import pointAerialIcon from '../../assets/img/aerial.png'
 import pointDockIcon from '../../assets/img/dock.png'
 import pointElevationIcon from '../../assets/img/elevation.png'
 import TemporaryNoFlyZoneManager from '../../components/noFlyZones/TemporaryNoFlyZoneManager.vue'
+import { searchPlaces } from '../../utils/tencentMap'
 import { buildDownloadUrl, extractObjectName, uploadPublicFile } from '../../services/files'
 
 const { t } = useI18n()
@@ -49,6 +50,9 @@ const route = useRoute()
 const loading = ref(false)
 const tableData = ref([])
 const activeMainTab = ref('markers')
+const circleSearchInput = ref('')
+const circleKeyword = ref('')
+let circleListRequestId = 0
 const MARKER_TAB_STATUS = {
   ...MARKER_REVIEW_STATUS,
   ORDINARY: 'ORDINARY',
@@ -79,8 +83,14 @@ const circleEditId = ref('')
 const circleEditForm = reactive({
   category: 'REGIONAL_PILOTS', coverImage: '', showcaseImages: [], name: '', overview: '',
   joinMethod: 'GROUP_QR', entryMode: 'FREE', entryPrice: 0, qrImage: '', groupLiveCodeUrl: '', memberCount: 0,
+  latitude: null, longitude: null,
 })
 const circleImageUploading = reactive({ cover: false, showcase: false, qr: false })
+const circleLocationVisible = ref(false), circleLocationContainer = ref(null)
+const circleLocationLoading = ref(false), circleLocationError = ref(''), circleLocationCandidate = ref(null)
+const circleLocationKeyword = ref(''), circleLocationResults = ref([]), circleLocationSearching = ref(false)
+let circleLocationMap = null, circleLocationMarker = null, circleLocationGeneration = 0, circleLocationSearchGeneration = 0
+let circleLocationListeners = []
 const circleSelectedIds = ref(new Set())
 const circleSelectingAll = ref(false)
 const circleBatchVisible = ref(false)
@@ -634,6 +644,72 @@ const ensureTencentMapScript = () =>
     script.onerror = (err) => reject(err)
     document.body.appendChild(script)
   })
+
+const selectCircleLocation = (point, center = false) => {
+  const latitude = Number(point?.latitude), longitude = Number(point?.longitude)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return
+  circleLocationCandidate.value = { latitude, longitude }
+  const position = new window.qq.maps.LatLng(latitude, longitude)
+  if (circleLocationMarker) circleLocationMarker.setPosition(position)
+  else {
+    circleLocationMarker = new window.qq.maps.Marker({ map: circleLocationMap, position, draggable: true })
+    circleLocationListeners.push(window.qq.maps.event.addListener(circleLocationMarker, 'dragend', event => {
+      const p = event.latLng || circleLocationMarker?.getPosition()
+      if (p) selectCircleLocation({ latitude: p.getLat(), longitude: p.getLng() })
+    }))
+  }
+  if (center) { circleLocationMap.panTo(position); circleLocationMap.setZoom(15) }
+}
+
+const loadCircleLocationMap = async () => {
+  const generation = ++circleLocationGeneration
+  circleLocationLoading.value = true; circleLocationError.value = ''
+  try {
+    await ensureTencentMapScript(); await nextTick()
+    if (!circleLocationVisible.value || generation !== circleLocationGeneration || !circleLocationContainer.value) return
+    const point = circleLocationCandidate.value
+    circleLocationMap = new window.qq.maps.Map(circleLocationContainer.value, {
+      center: new window.qq.maps.LatLng(point?.latitude ?? 35, point?.longitude ?? 105), zoom: point ? 12 : 5,
+    })
+    circleLocationListeners.push(window.qq.maps.event.addListener(circleLocationMap, 'click', event => {
+      if (event.latLng) selectCircleLocation({ latitude: event.latLng.getLat(), longitude: event.latLng.getLng() })
+    }))
+    if (point) selectCircleLocation(point)
+  } catch (error) {
+    if (generation === circleLocationGeneration) circleLocationError.value = '地图加载失败，请重试'
+  } finally { if (generation === circleLocationGeneration) circleLocationLoading.value = false }
+}
+
+const openCircleLocation = async () => {
+  circleLocationKeyword.value = ''; circleLocationResults.value = []
+  circleLocationCandidate.value = circleEditForm.latitude != null && circleEditForm.longitude != null
+    ? { latitude: Number(circleEditForm.latitude), longitude: Number(circleEditForm.longitude) } : null
+  circleLocationVisible.value = true; await nextTick(); loadCircleLocationMap()
+}
+const confirmCircleLocation = () => {
+  if (!circleLocationCandidate.value || circleLocationLoading.value || circleLocationError.value) return
+  Object.assign(circleEditForm, circleLocationCandidate.value); circleLocationVisible.value = false
+}
+const searchCircleLocation = async () => {
+  const generation = ++circleLocationSearchGeneration
+  if (!circleLocationKeyword.value.trim()) { circleLocationResults.value = []; circleLocationSearching.value = false; return }
+  circleLocationSearching.value = true
+  try { const result = await searchPlaces(circleLocationKeyword.value); if (generation === circleLocationSearchGeneration) circleLocationResults.value = result.filter(item => item.location) }
+  catch (error) { if (generation === circleLocationSearchGeneration) message.error('地点搜索失败，请重试') }
+  finally { if (generation === circleLocationSearchGeneration) circleLocationSearching.value = false }
+}
+const chooseCircleLocationResult = item => {
+  if (!circleLocationMap || !item.location) return
+  selectCircleLocation(item.location, true); circleLocationResults.value = []
+}
+const clearCircleLocationMap = () => {
+  ++circleLocationGeneration; ++circleLocationSearchGeneration
+  for (const listener of circleLocationListeners) window.qq?.maps?.event?.removeListener?.(listener)
+  circleLocationListeners = []; circleLocationMarker?.setMap(null); circleLocationMarker = null
+  circleLocationMap?.destroy?.(); circleLocationMap = null; circleLocationSearching.value = false
+}
+watch(circleLocationVisible, visible => { if (!visible) clearCircleLocationMap() })
+onBeforeUnmount(clearCircleLocationMap)
 
 const initMapPreview = async () => {
   await ensureTencentMapScript()
@@ -1295,6 +1371,7 @@ const circleColumns = computed(() => [
   { title: t('airspace.circle.columns.name'), dataIndex: 'name', key: 'name', width: 220 },
   { title: t('airspace.circle.columns.summary'), dataIndex: 'summary', key: 'summary', width: 520 },
   { title: t('airspace.circle.columns.category'), dataIndex: 'category', key: 'category', width: 150 },
+  { title: '社群坐标', key: 'coordinates', width: 190 },
   { title: t('airspace.circle.columns.entryMode'), dataIndex: 'entryMode', key: 'entryMode', width: 120 },
   { title: t('airspace.circle.columns.likeCount'), dataIndex: 'likeCount', key: 'likeCount', width: 90 },
   { title: t('airspace.circle.columns.status'), dataIndex: 'status', key: 'status', width: 120 },
@@ -1528,13 +1605,16 @@ const loadPinAuditData = async () => {
 }
 
 const loadLowAltitudeCircleData = async () => {
+  const requestId = ++circleListRequestId
   circleAuditLoading.value = true
   try {
     const { content, totalElements, page, size } = await fetchAdminLowAltitudeCircles({
       page: circlePagination.current,
       size: circlePagination.pageSize,
       status: activeCircleStatus.value,
+      keyword: circleKeyword.value,
     })
+    if (requestId !== circleListRequestId) return
     circleAuditData.value = content
     circlePagination.total = totalElements
     circlePagination.current = page
@@ -1546,10 +1626,11 @@ const loadLowAltitudeCircleData = async () => {
       }
     }
   } catch (error) {
+    if (requestId !== circleListRequestId) return
     console.error('Failed to load low altitude circles', error)
     message.error(t('airspace.circle.messages.loadFailed'))
   } finally {
-    circleAuditLoading.value = false
+    if (requestId === circleListRequestId) circleAuditLoading.value = false
   }
 }
 
@@ -1639,6 +1720,16 @@ const handlePinAuditTableChange = (pager) => {
   loadPinAuditData()
 }
 
+const handleCircleSearch = () => {
+  circleKeyword.value = circleSearchInput.value.trim()
+  circlePagination.current = 1
+  loadLowAltitudeCircleData()
+}
+
+const handleCircleSearchChange = (event) => {
+  if (!event.target.value && circleKeyword.value) handleCircleSearch()
+}
+
 const handleLowAltitudeCircleStatusChange = (nextStatus) => {
   activeCircleStatus.value = nextStatus || LOW_ALTITUDE_CIRCLE_REVIEW_STATUS.ALL
   circlePagination.current = 1
@@ -1699,6 +1790,8 @@ const openCircleEdit = (record) => {
     qrImage: resolveCircleQrImage(record),
     groupLiveCodeUrl: record?.groupLiveCodeUrl || '',
     memberCount: Number(record?.memberCount || 0),
+    latitude: record?.latitude ?? null,
+    longitude: record?.longitude ?? null,
   })
   circleEditVisible.value = true
 }
@@ -1711,6 +1804,12 @@ const submitCircleEdit = async () => {
   }
   const qrImage = circleEditForm.qrImage.trim()
   const groupLiveCodeUrl = circleEditForm.groupLiveCodeUrl.trim()
+  const latitude = circleEditForm.latitude == null || circleEditForm.latitude === '' ? null : Number(circleEditForm.latitude)
+  const longitude = circleEditForm.longitude == null || circleEditForm.longitude === '' ? null : Number(circleEditForm.longitude)
+  if ((latitude === null) !== (longitude === null) || latitude !== null && (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180)) {
+    message.warning('请同时填写有效的经度和纬度')
+    return
+  }
   if (!qrImage && !groupLiveCodeUrl) {
     message.warning('群或微信二维码、群活码链接请选择一种填写')
     return
@@ -1727,6 +1826,7 @@ const submitCircleEdit = async () => {
   circleEditSaving.value = true
   try {
     const updated = await updateAdminLowAltitudeCircle(circleEditId.value, {
+      ...(latitude !== null ? { latitude, longitude } : {}),
       category: circleEditForm.category,
       coverImage: circleEditForm.coverImage.trim(),
       showcaseImages: circleEditForm.showcaseImages.map((item) => String(item || '').trim()).filter(Boolean),
@@ -1756,16 +1856,19 @@ const submitCircleEdit = async () => {
 
 const selectAllLowAltitudeCircles = async () => {
   if (circlePagination.total > 1000) {
-    message.warning('单次最多选择 1000 条，请先按审核状态筛选后再操作')
+    message.warning('单次最多选择 1000 条，请先搜索或按审核状态筛选后再操作')
     return
   }
   circleSelectingAll.value = true
+  const status = activeCircleStatus.value, keyword = circleKeyword.value
   try {
     const result = await fetchAdminLowAltitudeCircles({
       page: 1,
       size: Math.max(1, Math.min(1000, circlePagination.total || 1000)),
-      status: activeCircleStatus.value,
+      status,
+      keyword,
     })
+    if (status !== activeCircleStatus.value || keyword !== circleKeyword.value) return
     circleSelectedIds.value = new Set(result.content.map((item) => String(item.id)).filter(Boolean))
   } catch (error) {
     message.error('全选社群失败')
@@ -1805,6 +1908,7 @@ const exportLowAltitudeCircles = async (all) => {
       all,
       ids: all ? [] : Array.from(circleSelectedIds.value),
       status: activeCircleStatus.value,
+      keyword: circleKeyword.value,
     })
     watchCircleBatchJob(job)
   } catch (error) {
@@ -2355,8 +2459,19 @@ watch(
               <a-upload accept=".xls,.xlsx" :show-upload-list="false" :custom-request="importLowAltitudeCircles">
                 <a-button type="primary">导入新增 / 修改</a-button>
               </a-upload>
+              <a-tooltip title="导出含经度、纬度（GCJ-02）；填写后可导入更新，两列同时留空保留原坐标。"><InfoCircleOutlined /></a-tooltip>
             </div>
           </div>
+          <a-input-search
+            v-model:value="circleSearchInput"
+            class="circle-search"
+            :placeholder="t('airspace.circle.searchPlaceholder')"
+            :aria-label="t('airspace.circle.searchPlaceholder')"
+            :maxlength="200"
+            allow-clear
+            @search="handleCircleSearch"
+            @change="handleCircleSearchChange"
+          />
           <a-tabs :active-key="activeCircleStatus" @change="handleLowAltitudeCircleStatusChange" class="status-tabs">
             <a-tab-pane v-for="tab in circleStatusTabs" :key="tab.key" :tab="tab.label" />
           </a-tabs>
@@ -2368,7 +2483,7 @@ watch(
             :row-selection="circleRowSelection"
             row-key="id"
             class="markers-table circle-audit-table"
-            :scroll="{ x: 1490 }"
+            :scroll="{ x: 1680 }"
             @change="handleLowAltitudeCircleTableChange"
           >
             <template #bodyCell="{ column, record }">
@@ -2389,6 +2504,9 @@ watch(
               </template>
               <template v-else-if="column.key === 'category'">
                 {{ circleCategoryText(record.category) }}
+              </template>
+              <template v-else-if="column.key === 'coordinates'">
+                {{ record.longitude != null && record.latitude != null ? `${record.longitude}, ${record.latitude}` : '未填写' }}
               </template>
               <template v-else-if="column.key === 'entryMode'">
                 <a-tag :color="isPaidCircle(record) ? 'gold' : 'default'">
@@ -2898,6 +3016,9 @@ watch(
         <a-form-item label="社群简介 / 入群要求" required>
           <a-textarea v-model:value="circleEditForm.overview" :rows="5" :maxlength="500" show-count />
         </a-form-item>
+        <a-form-item label="社群位置">
+          <a-space wrap><a-button :icon="h(EnvironmentOutlined)" @click="openCircleLocation">地图选点</a-button><span class="circle-location-value">{{ circleEditForm.latitude != null && circleEditForm.longitude != null ? `${Number(circleEditForm.longitude).toFixed(6)}, ${Number(circleEditForm.latitude).toFixed(6)}` : '未设置' }}</span></a-space>
+        </a-form-item>
         <a-row :gutter="16">
           <a-col :span="12"><a-form-item label="入群收费"><a-select v-model:value="circleEditForm.entryMode" :options="[
             { label: '免费群', value: 'FREE' }, { label: '付费群', value: 'PAID' },
@@ -2951,6 +3072,14 @@ watch(
         </a-form-item>
         <a-form-item label="社群人数"><a-input-number v-model:value="circleEditForm.memberCount" :min="0" style="width:100%" /></a-form-item>
       </a-form>
+    </a-modal>
+
+    <a-modal v-model:open="circleLocationVisible" title="选择社群位置" width="800px" :destroy-on-close="true" ok-text="使用该位置" cancel-text="取消" :ok-button-props="{ disabled: !circleLocationCandidate || circleLocationLoading || !!circleLocationError }" @ok="confirmCircleLocation">
+      <a-input-search v-model:value="circleLocationKeyword" placeholder="搜索城市、地址或地点" enter-button="搜索" :loading="circleLocationSearching" @search="searchCircleLocation" />
+      <a-list v-if="circleLocationResults.length" size="small" :data-source="circleLocationResults" class="circle-location-results"><template #renderItem="{ item }"><a-list-item><a-button type="text" block @click="chooseCircleLocationResult(item)">{{ item.title }} · {{ item.address }}</a-button></a-list-item></template></a-list>
+      <a-spin :spinning="circleLocationLoading"><div ref="circleLocationContainer" class="circle-location-map"></div></a-spin>
+      <a-alert v-if="circleLocationError" type="error" :message="circleLocationError"><template #action><a-button size="small" @click="loadCircleLocationMap">重试</a-button></template></a-alert>
+      <div v-else class="circle-location-value">{{ circleLocationCandidate ? `${circleLocationCandidate.longitude.toFixed(6)}, ${circleLocationCandidate.latitude.toFixed(6)}` : '点击地图选点，也可拖动定位标记' }}</div>
     </a-modal>
 
     <a-modal
@@ -3340,6 +3469,8 @@ watch(
 .circle-audit-toolbar {
   justify-content: space-between;
 }
+
+.circle-search { width: 360px; max-width: 100%; margin: 12px 0 4px; }
 
 .circle-selection-summary {
   display: block;
@@ -3761,4 +3892,6 @@ watch(
     align-items: flex-start;
   }
 }
+
+.circle-location-map{width:100%;height:48vh;min-height:300px;margin:12px 0;background:#edf1f3;border-radius:8px;overflow:hidden}.circle-location-value{font-size:12px;color:var(--admin-text-secondary,#7c8797)}.circle-location-results{max-height:160px;overflow:auto}.circle-location-results button{text-align:left;height:auto;white-space:normal}
 </style>

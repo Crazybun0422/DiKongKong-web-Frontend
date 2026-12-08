@@ -18,6 +18,7 @@ const rows = ref([])
 const modalVisible = ref(false)
 const editingId = ref('')
 const formRef = ref(null)
+const hasMiniProgramSecret = ref(false)
 const filters = reactive({
   keyword: '',
   status: ['ACTIVE', 'EXPIRED'].includes(String(route.query.status || '').toUpperCase())
@@ -31,6 +32,8 @@ const form = reactive({
   durationValue: 1,
   durationUnit: 'YEAR',
   customerContact: '',
+  miniProgramAppId: '',
+  miniProgramSecret: '',
 })
 
 const rules = {
@@ -39,11 +42,14 @@ const rules = {
   durationValue: [{ required: true, message: '请输入服务时长' }],
   durationUnit: [{ required: true, message: '请选择时长单位' }],
   customerContact: [{ required: true, message: '请输入客户联系方式' }],
+  miniProgramAppId: [{ pattern: /^(?:wx[0-9a-f]{16})?$/, message: '请输入 wx 开头的 18 位小程序 AppID' }],
+  miniProgramSecret: [{ pattern: /^(?:[a-zA-Z0-9]{32})?$/, message: 'AppSecret 应为 32 位字母或数字' }],
 }
 
 const columns = [
   { title: '公司名', dataIndex: 'companyName', key: 'companyName', width: 180, fixed: 'left' },
   { title: '客户联系方式', dataIndex: 'customerContact', key: 'customerContact', width: 190 },
+  { title: '绑定小程序 AppID', dataIndex: 'miniProgramAppId', key: 'miniProgramAppId', width: 200 },
   { title: '录入日期', dataIndex: 'registeredDate', key: 'registeredDate', width: 125 },
   { title: '服务时长', key: 'duration', width: 110 },
   { title: '到期日期', dataIndex: 'expiresOn', key: 'expiresOn', width: 125 },
@@ -100,6 +106,9 @@ const resetForm = () => {
   form.durationValue = 1
   form.durationUnit = 'YEAR'
   form.customerContact = ''
+  form.miniProgramAppId = ''
+  form.miniProgramSecret = ''
+  hasMiniProgramSecret.value = false
   formRef.value?.clearValidate?.()
 }
 
@@ -115,6 +124,9 @@ const openEdit = (record) => {
   form.durationValue = Number(record.durationValue) || 1
   form.durationUnit = record.durationUnit === 'MONTH' ? 'MONTH' : 'YEAR'
   form.customerContact = record.customerContact || ''
+  form.miniProgramAppId = record.miniProgramAppId || ''
+  form.miniProgramSecret = ''
+  hasMiniProgramSecret.value = Boolean(record.hasMiniProgramSecret)
   modalVisible.value = true
 }
 
@@ -135,6 +147,8 @@ const submit = async () => {
     durationValue,
     durationUnit: form.durationUnit,
     customerContact: form.customerContact.trim(),
+    miniProgramAppId: form.miniProgramAppId.trim(),
+    ...(form.miniProgramSecret.trim() ? { miniProgramSecret: form.miniProgramSecret.trim() } : {}),
   }
   saving.value = true
   try {
@@ -149,7 +163,7 @@ const submit = async () => {
     pagination.current = 1
     await loadList()
   } catch (error) {
-    console.error('Failed to save API access service', error)
+    console.error('Failed to save API access service', error?.response?.status)
     message.error(errorText(error, 'API接入服务保存失败'))
   } finally {
     saving.value = false
@@ -228,7 +242,7 @@ onMounted(loadList)
       <div>
         <div class="page-kicker">B端 API EXTENSION</div>
         <h1>API接入管理</h1>
-        <p>管理企业接入期限、客户联系方式和服务凭证。</p>
+        <p>管理企业接入期限、客户联系方式、服务凭证及接入小程序绑定。</p>
       </div>
       <div class="header-actions">
         <a-button :loading="loading" @click="loadList"><ReloadOutlined />刷新</a-button>
@@ -241,7 +255,7 @@ onMounted(loadList)
         v-model:value="filters.keyword"
         class="keyword-search"
         allow-clear
-        placeholder="搜索公司名或联系方式"
+        placeholder="搜索公司名、联系方式或小程序 AppID"
         @search="onSearch"
       />
       <a-segmented
@@ -262,12 +276,13 @@ onMounted(loadList)
       :data-source="rows"
       :loading="loading"
       :pagination="paginationConfig"
-      :scroll="{ x: 1480 }"
+      :scroll="{ x: 1680 }"
       :row-class-name="rowClassName"
       @change="onTableChange"
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'duration'">{{ durationText(record) }}</template>
+        <template v-else-if="column.key === 'miniProgramAppId'">{{ record.miniProgramAppId || '未绑定（通用 API）' }}</template>
         <template v-else-if="column.key === 'countdown'">
           <strong :class="record.status === 'EXPIRED' ? 'expired-text' : 'active-countdown'">{{ countdownText(record) }}</strong>
         </template>
@@ -306,6 +321,12 @@ onMounted(loadList)
         </a-form-item>
         <a-form-item label="录入日期" name="registeredDate">
           <a-date-picker v-model:value="form.registeredDate" :allow-clear="false" :disabled-date="(date) => date && date.isAfter(dayjs(), 'day')" />
+        </a-form-item>
+        <a-form-item label="绑定小程序 AppID" name="miniProgramAppId" extra="插件自动识别当前小程序并匹配此订阅，无需另设网关。留空用于普通 API 接入；不同小程序分别创建订阅。">
+          <a-input v-model:value="form.miniProgramAppId" :maxlength="18" placeholder="wx 开头的接入方 AppID（非插件提供方）" />
+        </a-form-item>
+        <a-form-item v-if="form.miniProgramAppId" label="小程序 AppSecret（服务端身份校验）" name="miniProgramSecret" :extra="hasMiniProgramSecret ? '已配置，留空保留；变更 AppID 时旧密钥自动清除。' : '本平台小程序自动复用后台已有微信配置，可留空；其他小程序填写其 AppSecret，仅保存在服务端，不返回插件。'">
+          <a-input-password v-model:value="form.miniProgramSecret" :maxlength="32" autocomplete="new-password" placeholder="已有后台配置时无需填写" />
         </a-form-item>
         <div class="duration-grid">
           <a-form-item label="服务时长" name="durationValue">

@@ -1,7 +1,7 @@
 export function newMarketVariant(values = {}) {
   return {
     id: 'v_' + crypto.randomUUID().replaceAll('-', ''), name: '', imageUrl: '',
-    originalPrice: null, maxFlp: null, costPrice: null, stock: 0, ...values,
+    originalPrice: null, maxFlp: 0, costPrice: null, stock: 0, ...values,
   }
 }
 

@@ -1,0 +1,13 @@
+{
+  "selectedConcept": "A · 银蓝数字展城",
+  "mode": "built-in image_gen",
+  "intent": "new production illustration",
+  "prompt": "Production app illustration asset for the selected A silver-blue digital exhibition city of 低空星球. A single wide 3:2 illustration, NOT a UI mockup, no phones, no text, no typography, no labels, no symbols, no numbers, no buttons. Five distinct modern low-altitude technology exhibition pavilions on a silver-blue isometric plaza: a large curved glass aircraft-equipment pavilion at upper center (x50% y27%), a smaller component pavilion at middle left (x17% y46%), an infrastructure/control pavilion at middle right (x83% y46%), an operations-services pavilion at lower left (x28% y77%), and an ecosystem pavilion at lower right (x73% y77%). Only these five pavilions, all visible with comfortable spacing. A very subtle pale-blue skyline far in the background, small landscaping, a tiny plain orange geometric cube sculpture at the center of the plaza. Premium airy near-white and icy-blue colors, clear architectural glass, slender cyan detailing, restrained warm orange accents. Orthographic/isometric architectural rendering, polished but calm, visually detailed, no clutter. The bottom edge gently fades into a uniform very pale icy blue #edf6ff for seamless app background integration. All pavilion roofs/facades have no writing at all. Designed to sit behind separately rendered native app labels and clickable hit regions. Do not draw merchant booths, individual cards or demand area. PNG opaque background.",
+  "generatedSource": "C:/Users/admin/.codex/generated_images/01a085a5-8319-72c3-8479-205f94ad6874/exec-47b850db-7c25-45db-8b9d-b8da89f2d1a7.png",
+  "projectAsset": "E:/source_code/wechat/DiKongKong-wechat-mini/miniprogram/packages/exhibition/assets/city.jpg",
+  "packaging": "PNG to JPEG, Pillow quality 88, optimize; no visual edits",
+  "nativeCopies": [
+    "D:/Workspace/LowLatitudePlanet/app/src/main/assets/mini-parity/packages/exhibition/assets/city.jpg",
+    "D:/Workspace/LowLatitudePlanetHarmony/entry/src/main/resources/rawfile/mini-parity/packages/exhibition/assets/city.jpg"
+  ]
+}

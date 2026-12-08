@@ -70,6 +70,7 @@ const LEGACY_BROADCAST_CATEGORY_OPTIONS = [
   { value: 'CASUAL_CHAT', label: '随便聊聊', color: 'default' },
 ]
 const BROADCAST_CATEGORY_OPTIONS = [
+  { value: 'SHARE_PORTAL', label: '星球传送门', color: 'blue' },
   { value: 'WORK_SHARE', label: '作品分享', color: 'cyan' },
   { value: 'ASK_FRIEND', label: '问飞友', color: 'blue' },
   { value: 'INTELLIGENCE_GROUP', label: '情报组', color: 'green' },

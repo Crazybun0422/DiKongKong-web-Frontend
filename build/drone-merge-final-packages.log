@@ -1,0 +1,5 @@
+node_modules/sonner/dist/index.mjs (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/sonner/dist/index.mjs" was ignored.
+Android checkout not present; deployable ZIP generated in dist. Set DRONE_ANDROID_ASSETS to copy the APK fallback.
+Mini-program checkout not present; engine staged in .game-build/mini-engine. Set DRONE_MINI_ROOT to copy it.
+Offline packages: Android 5.67 MB; mini media 5.51 MB.
+Upload in admin > system settings > 涂鸦飞行资源: E:\source_code\wechat\DiKongKong-web-Frontend\dist\resource-packages\drone-flight-v21-67753f5e2a26.zip

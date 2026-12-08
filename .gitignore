@@ -7,6 +7,7 @@ dist/
 !demo/offline-tile-demo/province-kml/*.kml
 *.png
 !src/landing/assets/*.png
+!src/games/drone-merge/assets/*.png
 admin
 /.ad-sync-build-check/assets
 /.ad-sync-build-check/docs/api

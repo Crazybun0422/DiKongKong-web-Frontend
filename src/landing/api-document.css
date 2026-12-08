@@ -1,5 +1,11 @@
 .docs-layout { display: grid; grid-template-columns: 234px minmax(0, 1fr); align-items: start; gap: 52px; padding-block: 44px 64px; }
 .docs-sidebar { position: sticky; top: 24px; font-size: 13px; }
+.docs-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.docs-tabs a { display: flex; align-items: center; justify-content: center; flex: 1; padding: 7px 12px; border: 1px solid #d8dfd5; border-radius: 999px; color: var(--text); white-space: nowrap; font-size: 13px; line-height: 1.4; }
+.docs-tabs a[aria-current="page"] { background: #f6f8f4; color: #111413; }
+.docs-tabs a:hover { border-color: var(--lime); }
+.docs-tabs a:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+.docs-content > p:first-of-type { padding: 15px 18px; background: #171f19; border-left: 3px solid var(--lime); border-radius: 0 8px 8px 0; color: #e0e9db; }
 .docs-sidebar summary { padding-block: 10px; color: var(--text); font-weight: 600; cursor: pointer; }
 .docs-toc { display: grid; gap: 4px; margin-top: 12px; }
 .docs-toc a { display: block; padding: 10px 12px; border-radius: 6px; color: var(--muted); line-height: 1.5; }

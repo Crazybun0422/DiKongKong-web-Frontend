@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import http, { API_BASE_URL } from '../services/http'
+import ReleaseUserPicker from './ReleaseUserPicker.vue'
 
 const releases = ref([])
 const loading = ref(false)
@@ -12,6 +13,8 @@ const progress = ref(0)
 const file = ref(null)
 const fileInput = ref(null)
 const notes = ref('')
+const acknowledgedUserCodes = ref([])
+const editingAcknowledgements = ref(null), editUserCodes = ref([]), savingAcknowledgements = ref(false)
 const error = ref('')
 const sizeLabel = bytes => `${(Number(bytes) / 1024 / 1024).toFixed(1)} MB`
 const downloadUrl = item => `${API_BASE_URL.replace(/\/api\/?$/, '')}${item.downloadUrl}`
@@ -39,6 +42,7 @@ async function upload() {
   const body = new FormData()
   body.append('file', file.value)
   body.append('releaseNotes', notes.value.trim())
+  acknowledgedUserCodes.value.forEach(code => body.append('acknowledgedUserCodes', code))
   try {
     const { data } = await http.post('/android/app-releases', body, {
       timeout: 600000,
@@ -46,7 +50,7 @@ async function upload() {
     })
     if (!data.success) throw new Error()
     message.success(`Android ${data.data.versionName} 已发布，官网可下载`)
-    file.value = null; notes.value = ''; if (fileInput.value) fileInput.value.value = ''
+    file.value = null; notes.value = ''; acknowledgedUserCodes.value = []; if (fileInput.value) fileInput.value.value = ''
     await load()
   } catch (e) { error.value = errorMessage(e, '上传未完成或网络中断，请刷新版本列表确认后重试') }
   finally { uploading.value = false }
@@ -62,6 +66,22 @@ async function selectRelease(item) {
     message.success(`升级版本已切换为 ${item.versionName}`)
   } catch (e) { error.value = errorMessage(e, '版本切换失败，请刷新后重试') }
   finally { selecting.value = null }
+}
+function editAcknowledgements(item) {
+  editingAcknowledgements.value = item
+  editUserCodes.value = [...(item.acknowledgedUserCodes || item.acknowledgedUsers?.map(user => user.featureCode) || [])]
+}
+async function saveAcknowledgements() {
+  if (!editingAcknowledgements.value || savingAcknowledgements.value) return
+  savingAcknowledgements.value = true
+  try {
+    const { data } = await http.put(`/android/app-releases/${editingAcknowledgements.value.id}/acknowledgements`, { userCodes: editUserCodes.value })
+    if (!data.success) throw new Error()
+    editingAcknowledgements.value = null
+    await load()
+    message.success('鸣谢用户已保存')
+  } catch (e) { message.error(errorMessage(e, '鸣谢用户保存失败，请重试')) }
+  finally { savingAcknowledgements.value = false }
 }
 </script>
 
@@ -84,6 +104,9 @@ async function selectRelease(item) {
       <a-form-item label="更新说明（选填）">
         <a-textarea v-model:value="notes" :maxlength="2000" show-count :rows="3" :disabled="uploading" placeholder="介绍本次更新内容" />
       </a-form-item>
+      <a-form-item label="鸣谢用户（选填）">
+        <ReleaseUserPicker v-model="acknowledgedUserCodes" :disabled="uploading" />
+      </a-form-item>
       <div v-if="uploading" role="status" class="apk-upload-progress">
         <a-progress :percent="progress" :status="progress === 100 ? 'normal' : 'active'" />
         <span>{{ progress === 100 ? '上传完成，正在校验版本并发布…' : '正在上传安装包，请保持页面打开' }}</span>
@@ -97,13 +120,19 @@ async function selectRelease(item) {
       <strong>可用安装包与回滚选择</strong>
       <div v-for="item in releases" :key="item.id" class="apk-history-row">
         <span>{{ item.versionName }} · {{ item.versionCode }} · {{ sizeLabel(item.sizeBytes) }}</span>
+        <span v-if="item.acknowledgedUsers?.length" class="apk-thanks">鸣谢：{{ item.acknowledgedUsers.map(user => user.nickname).join('、') }}</span>
         <a :href="downloadUrl(item)" download>下载安装包</a>
+        <a-button size="small" :disabled="uploading || !!selecting" @click="editAcknowledgements(item)">编辑鸣谢</a-button>
         <a-tag v-if="item.id === current?.id" color="green">当前升级包</a-tag>
         <a-popconfirm v-else :title="`将 ${item.versionName} 设为升级版本？`" ok-text="切换" cancel-text="取消" @confirm="selectRelease(item)">
           <a-button size="small" :disabled="uploading || !!selecting" :loading="selecting === item.id">设为升级包</a-button>
         </a-popconfirm>
       </div>
     </div>
+    <a-modal :open="!!editingAcknowledgements" :title="`${editingAcknowledgements?.versionName || ''} · 鸣谢用户`" ok-text="保存" cancel-text="取消"
+      :confirm-loading="savingAcknowledgements" :closable="!savingAcknowledgements" :mask-closable="!savingAcknowledgements" @ok="saveAcknowledgements" @cancel="editingAcknowledgements = null">
+      <ReleaseUserPicker v-model="editUserCodes" :users="editingAcknowledgements?.acknowledgedUsers || []" :disabled="savingAcknowledgements" />
+    </a-modal>
   </a-card>
 </template>
 
@@ -114,5 +143,6 @@ async function selectRelease(item) {
 .apk-current p{margin:8px 0}.apk-manager input[type=file]{max-width:100%}.apk-selected{overflow-wrap:anywhere;font-size:13px;margin-top:8px}
 .apk-upload-progress{margin-bottom:16px}.apk-history{margin-top:24px}.apk-history summary{cursor:pointer;color:var(--admin-muted)}
 .apk-history-row{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--admin-line);padding:12px 0;font-size:13px}
+.apk-thanks{color:var(--admin-muted);max-width:100%;overflow-wrap:anywhere}
 @media(max-width:480px){.apk-actions>*{flex:1}.apk-current{padding:14px}.apk-history-row{flex-direction:column}}
 </style>

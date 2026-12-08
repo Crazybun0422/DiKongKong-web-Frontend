@@ -1,7 +1,18 @@
 # 适飞区图层 API 接入文档
 
-文档版本：V2.0
-更新时间：2026-08-10
+通过接入适飞区 API，平台可在自己的地图中展示 UOM 适飞区和临时禁飞区，并查询禁飞公告，使用现有订阅服务的 AuthToken。大疆图层沿用星球小程序的前端直连方式，与订阅 API 独立。
+
+文档版本：V2.2 · 更新时间：2026-11-15
+
+适合需要自主开发地图和交互的 App、Web 或小程序。已有微信小程序、希望直接嵌入完整查询界面的平台，可使用[插件接入](./plugin.html)。
+
+| 数据 | 接口 | 坐标系 |
+| --- | --- | --- |
+| UOM 适飞区 | `catalog`、`tiles/**`、`kml/**` | WGS84，绘制到腾讯地图前转换为 GCJ-02 |
+| 大疆飞行区域 | 前端直连 `flysafe-api.dji.com`，见第 11 节 | WGS84，绘制前转换为 GCJ-02 |
+| 临时禁飞及公告 | `temporary-zones`、`temporary-zones/nearby`、`temporary-zones/{id}/announcement` | GCJ-02，直接绘制 |
+
+新增临时禁飞接口需要服务端部署 V2.1 对应代码。原 PNG / KML 接口路径及鉴权保持兼容。大疆无需业务后端转发，数据区分不同机型；地图结果不构成飞行许可。
 
 ## 1. 服务地址与鉴权
 
@@ -16,6 +27,14 @@ https://skylane.cn/api/open/v1/suitable-fly-zone
 ```http
 Authorization: Bearer <AuthToken>
 ```
+
+“API 接入管理”支持为 Token 配置可选的“绑定小程序 AppID”。绑定后，所有订阅路径还必须携带以下请求头，值必须与绑定一致；未绑定的旧订阅保持兼容。
+
+```http
+X-Mini-Program-AppId: wx0123456789abcdef
+```
+
+缺少或不匹配 AppID 返回 403，`data.code` 为 `MINI_PROGRAM_APP_ID_MISMATCH`；服务到期返回 403、`data.code=EXPIRED`。PNG、KML、目录、临时禁飞和公告全部执行绑定校验。AppID 为公开标识，不能替代 Token 或宿主身份认证；网关应从已验证会话及服务端配置确定 AppID，不能把客户端任意声明当作已验证身份。微信插件的宿主/网关示例见[插件接入](./plugin.html)。
 
 示例：
 
@@ -302,3 +321,54 @@ async function refreshSuitableFlyZone({ zoom, bounds }) {
 - [ ] WGS84 与目标地图坐标系之间已正确转换。
 - [ ] KML 查询设置了合理缓冲区、请求防抖和 `limit`。
 - [ ] 已处理 `401`、`403`、`404` 和单瓦片加载失败。
+
+## 11. 大疆飞行区域（前端直连）
+
+沿用现有星球小程序的大疆接口，由插件内 `wx.request` 直接访问，不经过业务后端或订阅网关，不发送 AuthToken，也不受 API 订阅有效期控制。
+
+```http
+GET https://flysafe-api.dji.com/api/qep/geo/feedback/areas/in_rectangle?ltlng=112.90&ltlat=28.26&rblng=112.96&rblat=28.20&drone=spark&level=2,6,1,4,3,7,8,10&zones_mode=flysafe_website&country=CN
+```
+
+查询矩形使用 **WGS84**，`ltlng/ltlat` 为左上角，`rblng/rblat` 为右下角。插件限制经度 -180～180、纬度 -85～85，每个方向跨度不超过 20 度；更大视野请放大后查询。`drone` 是大疆机型标识，默认 `spark`，应按平台服务的实际机型配置，不能把一个机型的结果视为全部机型结果。
+
+大疆返回原始结构，不是订阅 API 的 `ApiResponse`。插件读取 `data.areas`，兼容原小程序处理的其他区域数组位置。`areas` 保留区域名称、等级、圆心半径、多边形、子区域及生效时间等字段；存在子区域时按子区域实际边界绘制，不把父级搜索半径当作禁飞边界。
+
+```json
+{"code":0,"data":{"areas":[]}}
+```
+
+插件提供方需配置 `https://flysafe-api.dji.com` 的 request 合法域名并在真机验证。HTTP 失败、业务错误和区域数组缺失均显示“大疆数据不可用”，不会伪装为空区域。该直连实现针对微信小程序；Web 接入需另行确认上游跨域策略。
+
+以上为空结果的结构示例。客户端需要处理 `polygon_points` 的 Ring / Polygon / MultiPolygon 和 `sub_areas`，以及 `lng`、`lat`、`radius` 圆形。坐标转为 GCJ-02 后绘制，半径单位米。
+
+## 12. 临时禁飞与公告
+
+| 接口（以下路径均接在服务地址之后） | 参数 | 用途 |
+| --- | --- | --- |
+| `GET /temporary-zones` | `page` 从 0 开始，默认 0；`size` 为 1～100，默认 20 | 全国生效中及待生效临时禁飞公告，按创建时间倒序 |
+| `GET /temporary-zones/nearby` | `longitude`、`latitude`、`radiusInKilometers` | GCJ-02 中心点附近与搜索范围相交的区域；半径为 (0,300] km，默认 50 |
+| `GET /temporary-zones/{id}/announcement` | 已保存禁飞区的 `id` | 公告标题、发布单位、正文、原文地址和附件；不存在返回 404 |
+
+这三类接口都需要同一个订阅 AuthToken。它们读取与星球小程序一致的已保存禁飞区；未发布素材不在结果中。分页返回 `data.content/page/size/totalElements/totalPages`，附近查询返回 `data` 数组。
+
+区域字段：`id/name/type/coordinates/circle/pathDistanceMeters/extra/effectiveFrom/effectiveTo/effectivePeriods/wechatLink/coordinateSystem/announcement`。
+
+- `coordinateSystem` 为 **GCJ-02**，不要再次偏移坐标。
+- `POLYGON` / `RECTANGLE` 使用 `coordinates: [{longitude,latitude}, ...]`。
+- `CIRCLE` 使用 `circle: {longitude,latitude,radiusMeters}`。
+- `PATH` 使用折线 `coordinates` 与向两侧各扩展的 `pathDistanceMeters`；不能直接把米数当作屏幕线宽。
+- `extra` 是同一公告下的其他区域，必须完整绘制。
+- `effectivePeriods` 为完整时段数组，时间是 Unix **秒**；任意一个时段命中即处于生效中，时段间隙仍可能有下一段待生效，不能把首尾时间合并成连续管制。
+- `announcement` 包含 `title/publisher/publishedAt/content/sourceUrl/attachments`。正文已由后端清洗；图片、附件的 `/api/...` 相对地址需加服务站点域名。旧数据无正文时保留 `wechatLink`。
+
+```http
+GET /api/open/v1/suitable-fly-zone/temporary-zones/nearby?longitude=112.9388&latitude=28.2282&radiusInKilometers=30
+Authorization: Bearer <AuthToken>
+```
+
+## 13. 三类图层与订阅规则
+
+标准 / 卫星是底图切换；UOM / 大疆 / 临时禁飞是三个独立覆盖层开关，可以组合开启。插件中没有 VIP、会员图层或签到入口。UOM 与临时禁飞使用现有 API 订阅期限判断访问权限，续期仍在“API 接入管理”完成；大疆由前端直接查询，独立处理请求结果。
+
+所有错误都应可见：接口未部署、鉴权失败、上游不可用、查询截断时提示用户重试或放大；不要将失败展示为“安全可飞”。天气由接入方配置的天气服务提供，不属于订阅空域数据。

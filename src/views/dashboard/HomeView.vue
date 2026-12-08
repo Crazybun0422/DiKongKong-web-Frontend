@@ -1,7 +1,7 @@
 <script setup>
 import { formatDjiEffectiveTimes } from '../../utils/djiEffectiveTimes'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import locationIcon from '../../assets/img/location.png'
@@ -54,7 +54,7 @@ import { searchPlaces } from '../../utils/tencentMap'
 import { DRONES } from '../../utils/drones'
 import { clampRadius, gcj02ToWgs84, haversineMeters, wgs84ToGcj02 } from '../../utils/coords'
 import { fetchPendingMarkersCount, MARKER_REVIEW_STATUS } from '../../services/markers'
-import { fetchOrders } from '../../services/orders'
+import { fetchOrders, checkVirtualBill } from '../../services/orders'
 import { repairWechatPaymentOrder } from '../../services/wechatPayments'
 import { fetchApiAccessServiceSummary } from '../../services/apiAccessServices'
 // Layer settings are stored locally in the browser to avoid backend dependency
@@ -101,6 +101,7 @@ const statusPanel = reactive({
 
 const orderStatusColors = {
   WAITING_PAYMENT: 'orange',
+  PAID_PENDING_DELIVERY: 'red',
   CANCELLED: 'default',
   REFUND_PENDING: 'orange',
   REFUND_REVIEW: 'red',
@@ -216,6 +217,9 @@ const pendingCount = ref(0)
 const pendingLoading = ref(false)
 
 const orderCount = ref(0)
+const billInput = ref('')
+const orderNumberFilter = ref('')
+let ordersRequest = 0
 const orderSummaryLoading = ref(false)
 const apiAccessSummaryLoading = ref(false)
 const apiAccessExpiredCount = ref(0)
@@ -464,6 +468,8 @@ const formatAmount = (value) => {
 
 const statusText = (status) => {
   switch (status) {
+    case 'PAID_PENDING_DELIVERY':
+      return t('orders.status.pendingDelivery')
     case 'WAITING_PAYMENT':
       return t('orders.status.waitingPayment')
     case 'CANCELLED':
@@ -496,7 +502,7 @@ const paymentTypeText = (type) => {
   }
 }
 
-const canRepairOrder = (order) => order?.status === 'WAITING_PAYMENT' && ['WECHAT', 'VIRTUAL'].includes(order?.paymentType) && !!order?.id
+const canRepairOrder = (order) => ['WAITING_PAYMENT', 'PAID_PENDING_DELIVERY'].includes(order?.status) && ['WECHAT', 'VIRTUAL'].includes(order?.paymentType) && !!order?.id
 
 const toLatLng = (point) => new window.qq.maps.LatLng(Number(point.latitude), Number(point.longitude))
 
@@ -2092,23 +2098,46 @@ const loadApiAccessSummary = async () => {
   }
 }
 
+const searchOrders = (value) => {
+  orderNumberFilter.value = value.trim()
+  orderPagination.current = 1
+  loadOrders()
+}
+
+const showVirtualBill = async (order) => {
+  try {
+    const bill = await checkVirtualBill(order.id)
+    Modal.info({
+      title: t('orders.checkBill'),
+      content: [bill.orderNumber, t('orders.wxpayNumber') + '：' + (bill.wxpayOrderId || '—'),
+        t('orders.channelNumber') + '：' + (bill.channelOrderId || '—')].join(' / '),
+    })
+  } catch (error) {
+    message.error(error.response?.data?.message?.['zh-CN'] || t('orders.billCheckFailed'))
+  }
+}
+
 const loadOrders = async () => {
+  const request = ++ordersRequest
   ordersLoading.value = true
   try {
     const { content, totalElements, page, size } = await fetchOrders({
       page: orderPagination.current,
       size: orderPagination.pageSize,
+      number: orderNumberFilter.value,
     })
+    if (request !== ordersRequest) return
     ordersTableData.value = content
     orderPagination.total = totalElements
     orderPagination.current = page
     orderPagination.pageSize = size
-    orderCount.value = totalElements ?? orderCount.value
+    if (!orderNumberFilter.value) orderCount.value = totalElements ?? orderCount.value
   } catch (error) {
+    if (request !== ordersRequest) return
     console.error('Failed to load orders', error)
     message.error('operation failed')
   } finally {
-    ordersLoading.value = false
+    if (request === ordersRequest) ordersLoading.value = false
   }
 }
 
@@ -2120,6 +2149,8 @@ const handleRepairOrder = async (order) => {
     const status = await repairWechatPaymentOrder(order.id)
     if (status?.paid || status?.status === 'PAID') {
       message.success(t('orders.messages.repairPaid'))
+    } else if (status?.status === 'PAID_PENDING_DELIVERY') {
+      message.info(t('orders.status.pendingDelivery'))
     } else {
       message.info(t('orders.messages.repairNoChange'))
     }
@@ -2133,6 +2164,8 @@ const handleRepairOrder = async (order) => {
 }
 
 const openOrdersModal = () => {
+  billInput.value = ''
+  orderNumberFilter.value = ''
   orderPagination.current = 1
   ordersVisible.value = true
   loadOrders()
@@ -2452,6 +2485,8 @@ onBeforeUnmount(() => {
         <a-button @click="closeOrdersModal">{{ t('orders.modal.close') }}</a-button>
       </template>
 
+      <a-input-search v-model:value="billInput" :placeholder="t('orders.billPlaceholder')" allow-clear
+        style="max-width: 460px; margin-bottom: 12px" @search="searchOrders" @change="!billInput && orderNumberFilter && searchOrders('')" />
       <a-table :columns="orderColumns" :data-source="ordersTableData" :loading="ordersLoading"
         :pagination="orderPaginationConfig" :scroll="{ x: 1660, y: 'max(200px, calc(100vh - 280px))' }"
         table-layout="fixed" class="orders-table" row-key="id" @change="handleOrdersTableChange">
@@ -2487,7 +2522,10 @@ onBeforeUnmount(() => {
               >
                 {{ t('orders.actions.repair') }}
               </a-button>
-              <span v-else>-</span>
+              <a-button v-if="record.paymentType === 'VIRTUAL'" type="link" size="small" @click="showVirtualBill(record)">
+                {{ t('orders.checkBill') }}
+              </a-button>
+              <span v-if="!canRepairOrder(record) && record.paymentType !== 'VIRTUAL'">-</span>
             </div>
           </template>
           <template v-else>

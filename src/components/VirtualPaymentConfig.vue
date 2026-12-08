@@ -4,7 +4,7 @@ import { message } from 'ant-design-vue'
 import http from '../services/http'
 const form = reactive({ enabled: false, offerId: '', env: 0, appKey: '', sandboxAppKey: '', callbackToken: '', encodingAesKey: '', miniProgramOriginalId: '', products: [] })
 const flags = ref({}), loading = ref(false), saving = ref(false), error = ref(''), success = ref('')
-const names = { MONTHLY: '月会员', YEARLY: '年会员', LIFETIME: '终身会员', CIRCLE_UNLOCK: '群解锁' }
+const names = { MONTHLY: '月会员', YEARLY: '年会员', LIFETIME: '创世星民', CIRCLE_UNLOCK: '群解锁' }
 const callbackUrl = new URL(String(http.defaults.baseURL || '/api').replace(/\/$/, '') + '/payments/virtual/callback', window.location.origin).href
 function accept(data) { Object.assign(form, data.config); flags.value = data; error.value = '' }
 function responseMessage(data) {

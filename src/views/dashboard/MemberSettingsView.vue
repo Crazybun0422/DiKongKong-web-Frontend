@@ -24,6 +24,7 @@ import {
 } from '../../services/memberSettings'
 import { buildDownloadUrl, extractObjectName } from '../../services/files'
 import MemberGiftPanel from '../../components/MemberGiftPanel.vue'
+import GenesisGiftPanel from '../../components/GenesisGiftPanel.vue'
 
 const { t } = useI18n()
 
@@ -33,12 +34,12 @@ const lifetimeSaving = ref(false)
 const loadLifetime = async () => {
   lifetimeLoading.value = true
   try { lifetime.value = await fetchLifetimeMembership() }
-  catch { message.error('终身会员名额加载失败，请重试') }
+  catch { message.error('创世星民名额加载失败，请重试') }
   finally { lifetimeLoading.value = false }
 }
 const toggleLifetime = async (enabled) => {
   lifetimeSaving.value = true
-  try { lifetime.value = await saveLifetimeMembership(enabled); message.success('终身会员销售状态已更新') }
+  try { lifetime.value = await saveLifetimeMembership(enabled); message.success('创世星民销售状态已更新') }
   catch { message.error('更新失败，请重试') }
   finally { lifetimeSaving.value = false }
 }
@@ -308,7 +309,7 @@ const formatDateTime = (value) => {
 const formatCycle = (value) => {
   const normalized = String(value || '').toUpperCase()
   if (normalized === 'MONTHLY') return t('memberSettings.logs.cycle.monthly')
-  if (normalized === 'LIFETIME') return '终身会员（100年）'
+  if (normalized === 'LIFETIME') return '创世星民（100年）'
   if (normalized === 'YEARLY') return t('memberSettings.logs.cycle.yearly')
   return value || '-'
 }
@@ -633,7 +634,7 @@ onMounted(() => {
           </a-button>
         </div>
         <section class="settings-panel lifetime-panel">
-          <header class="section-header"><div><h3>终身会员（100年）</h3><p>¥498 / 498 FLP · 限量500份 · 永不增发</p></div>
+          <header class="section-header"><div><h3>创世星民（100年）</h3><p>¥498 / 498 FLP · 限量500份 · 永不增发</p></div>
             <a-switch :checked="Boolean(lifetime?.enabled)" :disabled="!lifetime || lifetime.soldOut || lifetimeLoading" :loading="lifetimeSaving" checked-children="销售中" un-checked-children="已关闭" @change="toggleLifetime" />
           </header>
           <a-spin :spinning="lifetimeLoading">
@@ -643,9 +644,9 @@ onMounted(() => {
             </div>
           </a-spin>
           <div class="lifetime-notes">
-            <p class="helper-text">终身会员可解锁全部群，无次数限制。</p>
+            <p class="helper-text">创世星民可解锁全部群，无次数限制。</p>
             <p class="helper-text">仅支付成功或 FLP 兑换成功后扣减名额，未支付、取消支付不扣减。售满500份自动关闭，价格与总发行量不可调整。</p>
-            <p class="helper-text">下方群二维码仅在开通终身会员成功后显示，请配置社区治理小组群二维码。</p>
+            <p class="helper-text">下方群二维码仅在开通创世星民成功后显示，请配置社区治理小组群二维码。</p>
           </div>
         </section>
         <section class="settings-panel">
@@ -841,6 +842,7 @@ onMounted(() => {
       </a-tab-pane>
 
       <a-tab-pane key="gifts" tab="赠送会员"><MemberGiftPanel /></a-tab-pane>
+      <a-tab-pane key="genesis" tab="创世星民赠送与展位"><GenesisGiftPanel @saved="loadLifetime" /></a-tab-pane>
 
       <a-tab-pane key="logs" :tab="t('memberSettings.tabs.logs')">
         <section class="settings-panel">

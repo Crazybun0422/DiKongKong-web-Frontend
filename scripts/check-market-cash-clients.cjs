@@ -11,10 +11,17 @@ function setup(){
   if(p==='/api/market/config')data={closed:false};
   else if(p==='/api/market/categories')data=[];
   else if(p==='/api/market/products')data={content:[product],last:true};
-  else if(p==='/api/market/products/7')data=product;
-  else if(p==='/api/market/orders'&&args.method==='POST'){const d=args.data;cashOrders.push(d);const sku=product.variants.find(v=>v.id===d.variantId);data={id:'cash-order',...d,cash:(d.paymentMode==='CASH'?sku.originalPrice:sku.cashPrice)*d.quantity,flp:d.paymentMode==='CASH'?0:sku.maxFlp*d.quantity};}
+  else if(p==='/api/market/products/7'){
+   if(window.fullRedemption)Object.assign(product.variants[0],{originalPrice:350,cashPrice:0,maxFlp:350});
+   data=product;
+  }
+  else if(p==='/api/market/orders'&&args.method==='POST'){
+   const d=args.data;cashOrders.push(d);const sku=product.variants.find(v=>v.id===d.variantId);
+   const cash=(d.paymentMode==='CASH'?sku.originalPrice:sku.cashPrice)*d.quantity;
+   data={id:'cash-order',...d,cash,flp:d.paymentMode==='CASH'?0:sku.maxFlp*d.quantity,status:cash===0?'PAID':'WAITING_PAYMENT'};
+  }
   else if(p==='/api/market/orders')data={content:[{id:'cash-order',title:product.title,imageUrl:product.imageUrl,paymentMode:'CASH',quantity:2,cash:78,flp:0,status:'WAITING_PAYMENT',recipient:'飞友',phone:'13800138000',address:'测试路1号'}],last:true};
-  else if(p.endsWith('/pay'))data={timeStamp:'123',nonceStr:'fixture',packageValue:'prepay_id=fixture',signType:'RSA',paySign:'fixture'};
+  else if(p.endsWith('/pay')){window.requestedPrepay=true;data={timeStamp:'123',nonceStr:'fixture',packageValue:'prepay_id=fixture',signType:'RSA',paySign:'fixture'};}
   if(data!==undefined){setTimeout(()=>miniReply(id,true,{statusCode:200,data:{success:true,data}}),0);return;}
  }return original(id,method,payload);};
 }
@@ -40,4 +47,18 @@ server.listen(0,'127.0.0.1',async()=>{let browser;try{
   await page.locator('.order-product').waitFor();assert(!(await page.locator('.order-product .price').innerText()).includes('FLP'));assert.deepEqual(errors,[]);assert.deepEqual(await page.evaluate(()=>window.errors),[]);
   await page.close();console.log('PASS',platform,width,'cash/FLP selection, SKU totals, payload and order');
  }
+ const page=await browser.newPage({viewport:{width:393,height:900}});
+ await fixture(page,'packages/market/index/index',true,setup);
+ await page.evaluate(()=>{window.fullRedemption=true;wx.__marketCashPaymentSupported=false;});
+ await page.locator('.product-card').click();
+ await page.locator('.buy-bar .direct-buy').click();
+ await page.locator('.payment-mode[data-mode="FLP"]').click();
+ await page.getByText('确认兑换',{exact:true}).waitFor();
+ assert.equal(await page.locator('.checkout-footer .price').innerText(),'¥0.00');
+ for(const [field,value] of Object.entries({recipient:'飞友',phone:'13800138000',address:'测试路1号'}))
+  await page.locator('[data-field="'+field+'"]').fill(value);
+ await page.getByText('确认兑换',{exact:true}).click();
+ await page.locator('.order-product').waitFor();
+ assert.deepEqual(await page.evaluate(()=>[cashOrders.length,cashOrders[0].paymentMode,!!window.requestedPrepay]),[1,'FLP',false]);
+ await page.close();console.log('PASS',platform,'350 FLP checkout without WeChat prepay');
 }catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}});

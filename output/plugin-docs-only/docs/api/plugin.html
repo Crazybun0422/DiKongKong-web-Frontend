@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111413">
+  <meta name="description" content="将低空星球适飞区插件接入已有微信小程序：申请要求、订阅 API、地图组件与完整接入示例。">
+  <title>插件接入文档 · 低空星球</title>
+  <link rel="icon" href="/assets/logo-C2MSDqd2.png" type="image/png">
+  <link rel="stylesheet" crossorigin href="/assets/api-document-BZFb3XVk.css">
+</head>
+<body class="docs-page">
+  <header class="header wrap">
+    <a class="brand" href="/" aria-label="低空星球首页"><span class="brand-mark"><img src="/assets/logo-C2MSDqd2.png" alt="低空星球 Logo" width="1232" height="1232"></span><span>低空星球</span></a>
+    <nav aria-label="主导航"><a class="api-entry" href="/">返回首页 <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main class="docs-layout wrap">
+    <aside class="docs-sidebar">
+      <nav class="docs-tabs" aria-label="接入方式"><a href="./">API接入</a><a href="./plugin.html" aria-current="page">插件接入</a></nav>
+      <details open><summary>文档目录</summary><nav class="docs-toc" aria-label="文档目录"><a href="#section-1">1. 接入前需要准备什么</a>
+<a href="#section-2">2. 插件提供的界面</a>
+<a href="#section-3">3. 声明插件</a>
+<a href="#section-4">4. 初始化与订阅鉴权</a>
+<a href="#section-5">5. 嵌入地图或打开插件页</a>
+<a href="#section-6">6. 参数与事件</a>
+<a href="#section-7">7. 图层数据与错误处理</a>
+<a href="#section-8">8. 联调与上线</a></nav></details>
+      <a class="docs-download" href="./wechat-plugin.md" download="适飞区小程序插件接入文档.md">下载 Markdown 原文 <span aria-hidden="true">↓</span></a>
+    </aside>
+    <article class="docs-content"><h1>适飞区小程序插件接入文档</h1>
+<p>适用于已有微信小程序，想通过接入适飞区插件，快速在自有小程序为用户提供适飞区查询服务的平台。</p>
+<p>文档版本：V0.4 · 更新时间：2026-11-15</p>
+<p>插件以低空星球小程序地图首页为基础，提供 UOM 适飞区、大疆区域、临时禁飞与公告，以及地图中心点天气。需要自己实现地图界面时，请使用 <a href="./">API 接入</a>。</p>
+<h2 id="section-1">1. 接入前需要准备什么</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>准备项</th>
+<th>接入平台需要完成的事项</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>微信小程序账号</td>
+<td>已有可发布的小程序 AppID，具备与实际功能相符的服务类目；使用已有账号即可</td>
+</tr>
+<tr>
+<td>插件使用资格</td>
+<td>获取提供方正式发布的插件 AppID 和版本，在公众平台“设置 → 第三方服务/第三方设置 → 插件管理”中添加；如需申请，等待提供方通过</td>
+</tr>
+<tr>
+<td>API 订阅</td>
+<td>在“API 接入管理”生成 AuthToken，并填写“绑定小程序 AppID”为接入方 AppID；不同小程序分别配置订阅。微信插件使用资格与数据订阅分别开通</td>
+</tr>
+<tr>
+<td>自动接入校验</td>
+<td>插件自动读取宿主 AppID，通过 wx.login 临时凭证在现有后端匹配订阅。本平台小程序复用后台已有微信配置；其他接入方在订阅记录中配置其 AppSecret，仅保存在服务端</td>
+</tr>
+<tr>
+<td>定位与隐私</td>
+<td>宿主申请并配置 <code>wx.getLocation</code> 对应接口权限、位置用途和隐私保护指引；用户点击定位后才请求授权</td>
+</tr>
+<tr>
+<td>网络域名</td>
+<td>宿主配置所选业务服务器的 request 合法域名；宿主沿用原小程序的大疆直连域名 <code>https://flysafe-api.dji.com</code>；使用附件下载时配置文件服务 downloadFile 合法域名，公告图片按实际域名完成配置与真机校验</td>
+</tr>
+<tr>
+<td>腾讯地图</td>
+<td>原生 <code>map</code> 用于标准与卫星底图；<code>mapSubKey</code> 可传自有腾讯地图 Key。地址搜索需配置此 Key 和 <code>https://apis.map.qq.com</code> request 合法域名，或提供自己的 <code>searchPlaces</code> 回调；经纬度搜索不需要 Key</td>
+</tr>
+<tr>
+<td>天地图</td>
+<td>保留原版天地图底图，可用 <code>tiandituKey</code> 设置自有 Key；通过宿主 <code>downloadMapTile</code> 下载原 WMTS 瓦片，按实际请求的天地图域名配置 downloadFile 合法域名</td>
+</tr>
+<tr>
+<td>天气服务</td>
+<td>按下方示例由宿主 <code>requestWeather</code> 执行原小程序 Open-Meteo 直连，与空域订阅独立；在宿主配置 <code>https://api.open-meteo.com</code>、<code>https://historical-forecast-api.open-meteo.com</code> request 合法域名。商业上线需具备相应授权</td>
+</tr>
+</tbody></table>
+</div><p>当前交付为源码开发版，插件 AppID 的开通状态、正式发布版本和真实订阅凭证需由提供方在上线时确认。下文 <code>YOUR_PLUGIN_APPID</code> 和 <code>RELEASED_VERSION</code> 是需要替换的占位值，不是可用的线上插件。</p>
+<p>微信添加与申请流程见<a href="https://cloud.tencent.com/document/product/1301/104693">腾讯云官方插件使用指引</a>。账号类目和定位接口资格以各小程序微信公众平台当前可申请能力为准。</p>
+<h2 id="section-2">2. 插件提供的界面</h2>
+<ul>
+<li>左上角：复用原小程序的半透明深色空域看板、地址/经纬度搜索和禁飞区公告条。</li>
+<li>地图操作：定位；图层面板包含“标准地图 / 卫星地图 / 天地图”及 UOM、大疆、临时禁飞三个开关。</li>
+<li>天气：复用原版天气条、天气场景、分高度风、逐日/逐时表格和风速详情；保留朝霞/晚霞、火烧云指数与分布图、位置和海拔。</li>
+<li>公告：全国分页列表、全部生效时段、正文、附件、原文链接和地图定位。</li>
+</ul>
+<p>没有 VIP 概念，不包含菜单、签到、个人中心、社交、广告和会员购买。订阅过期时展示 API 服务到期，不出现会员购买引导。</p>
+<h2 id="section-3">3. 声明插件</h2>
+<p>在宿主 <code>app.json</code> 中合并以下配置，保留原项目其他配置：</p>
+<pre><code class="language-json">{
+  &quot;plugins&quot;: {
+    &quot;skylane&quot;: {
+      &quot;version&quot;: &quot;RELEASED_VERSION&quot;,
+      &quot;provider&quot;: &quot;YOUR_PLUGIN_APPID&quot;
+    }
+  },
+  &quot;permission&quot;: {
+    &quot;scope.userLocation&quot;: {
+      &quot;desc&quot;: &quot;用于将适飞区地图定位到您所在的位置，仅在点击定位按钮时获取&quot;
+    }
+  },
+  &quot;requiredPrivateInfos&quot;: [&quot;getLocation&quot;]
+}
+</code></pre>
+<p><code>skylane</code> 是宿主自定义别名，后续 <code>requirePlugin</code> 和 <code>plugin://</code> 路径需与它一致。正式上线填写已发布的固定版本；<code>dev</code> 仅用于插件提供方本地调试。</p>
+<h2 id="section-4">4. 初始化与订阅鉴权</h2>
+<p>在宿主 <code>App.onLaunch</code> 或展示组件之前调用 <code>init</code>。无需部署独立网关、填写 gatewayBase 或宿主会话。插件按当前小程序 AppID 自动匹配后台订阅，长期 AuthToken 保留在现有后端，不下发客户端。</p>
+<pre><code class="language-javascript">const plugin = requirePlugin(&#39;skylane&#39;);
+
+function wxRequest(options) {
+  return new Promise((resolve, reject) =&gt; {
+    wx.request({ ...options, success: resolve, fail: reject });
+  });
+}
+
+const { apiOrigin: API_ORIGIN } = require(&#39;./server-config&#39;);
+const subscription = plugin.createSubscriptionClient({
+  apiOrigin: API_ORIGIN,
+  getAppId: () =&gt; wx.getAccountInfoSync().miniProgram.appId,
+  login: () =&gt; new Promise((resolve, reject) =&gt; wx.login({timeout:12000,success:resolve,fail:reject})),
+  requestHttp: wxRequest
+});
+const TENCENT_MAP_KEY = &#39;YOUR_TENCENT_MAP_KEY&#39;;
+
+plugin.init({
+  center: { longitude: 112.9388, latitude: 28.2282 }, // GCJ-02
+  scale: 12,
+  drone: &#39;spark&#39;, // 按服务的实际机型配置大疆标识
+  mapSubKey: TENCENT_MAP_KEY,
+  publicBaseUrl: API_ORIGIN,
+  // 此方法在宿主上下文执行；skylane 须与 app.json 中的插件别名一致。
+  navigateToPluginPage: ({ page, query }) =&gt; {
+    if (![&#39;map&#39;, &#39;weather&#39;, &#39;wind&#39;, &#39;glow&#39;, &#39;notices&#39;, &#39;notice-detail&#39;].includes(page)) return Promise.reject(new Error(&#39;无效的插件页面&#39;));
+    return new Promise((resolve, reject) =&gt; wx.navigateTo({
+      url: &#39;plugin://skylane/&#39; + page + query, success: resolve, fail: reject
+    }));
+  },
+  downloadMapTile: options =&gt; wx.downloadFile(options),
+  request: subscription.request,
+  requestDji: url =&gt; {
+    if (!url.startsWith(&#39;https://flysafe-api.dji.com/api/qep/geo/feedback/areas/in_rectangle?&#39;)) return Promise.reject(new Error(&#39;不支持的大疆接口&#39;));
+    return wxRequest({url,method:&#39;GET&#39;,timeout:15000});
+  },
+  // 此回调定义在宿主中，让请求在宿主上下文执行，与原小程序一致。
+  requestWeather: url =&gt; {
+    if (!/^https:\/\/(?:api\.open-meteo\.com\/v1\/(?:forecast|dwd-icon|elevation)|historical-forecast-api\.open-meteo\.com\/v1\/forecast)\?/.test(url)) return Promise.reject(new Error(&#39;不支持的天气接口&#39;));
+    return wxRequest({ url, method: &#39;GET&#39;, timeout: 12000 });
+  },
+  requestGlow: subscription.requestGlow,
+  downloadGlowFile: options =&gt; wx.downloadFile(options),
+  reverseGeocode: center =&gt; wxRequest({
+    url:&#39;https://apis.map.qq.com/ws/geocoder/v1/&#39;, method:&#39;GET&#39;, timeout:12000,
+    data:{key:TENCENT_MAP_KEY,location:center.latitude+&#39;,&#39;+center.longitude,get_poi:0}
+  }).then(response =&gt; {
+    if(response.statusCode!==200 || response.data.status!==0) throw new Error(&#39;位置名称获取失败&#39;);
+    return response.data.result;
+  }),
+  getLocation: () =&gt; new Promise((resolve, reject) =&gt; {
+    wx.requirePrivacyAuthorize({
+      success: () =&gt; wx.getLocation({ type: &#39;gcj02&#39;, success: resolve, fail: reject }),
+      fail: reject
+    });
+  })
+});
+</code></pre>
+<p><code>request</code> 只负责 UOM、临时禁飞与公告的订阅 API，返回与 <code>wx.request</code> 成功回调相同的 <code>{statusCode, data}</code>，不要提前拆掉 <code>ApiResponse</code> 外层。JSON 保留对象、KML 保留字符串、PNG 保留 ArrayBuffer；图片数据不能 JSON 序列化。网络失败应 reject；401 / 403 应保留状态码。</p>
+<p>大疆通过宿主 <code>requestDji</code> 回调中的 <code>wx.request</code> 直接访问 <code>https://flysafe-api.dji.com/api/qep/geo/feedback/areas/in_rectangle</code>，沿用原小程序参数，不调用上述 <code>request</code>，不经过业务后端/订阅网关，不携带 AuthToken 或宿主会话。</p>
+<p>自动接入先调用现有后端的 <code>POST /api/open/v1/plugin/session</code>，用当前 AppID 和宿主 wx.login code 校验身份，匹配唯一有效订阅，返回最长 10 分钟的短时凭证。之后直接读取原 <code>/api/open/v1/suitable-fly-zone/**</code>，保留原长期 Token API 的兼容性。短时凭证仅在内存缓存，401 时自动更新一次；未绑定、到期或绑定冲突会明确报错。不会创建原小程序个人账号或要求个人 VIP。</p>
+<h3>开发与生产服务器切换</h3>
+<p>源码工程统一配置在 <code>miniprogram/server-config.js</code>，默认 <code>SERVER_ENV = &#39;development&#39;</code>，使用与原小程序相同的开发服务器 <code>https://kylee-suborbital-herta.ngrok-free.dev</code>。上线时将 <code>SERVER_ENV</code> 改成 <code>&#39;production&#39;</code>，重新编译宿主后直接使用 <code>https://skylane.cn</code>。开发和生产服务器都需包含插件自动接入的后端代码。</p>
+<p>宿主传入的 <code>publicBaseUrl</code>、位置查询需要的腾讯 Key 配置接口、公告相对资源地址、朝晚霞图片和订阅接口共用该环境。自有宿主请复制该配置文件或从自己的配置系统传入同一业务服务器，不能混用开发与生产数据库。大疆、Open-Meteo 和天地图仍走原各自服务。</p>
+<p>后台保存 AppID 绑定后，插件自动读取对应订阅。AppID 本身不是密钥，因此先以宿主 wx.login code 完成微信校验，不公开按 AppID 查询长期 Token 的接口。本平台宿主沿用后台已有 WEAPP_APPID / WEAPP_SECRET 配置，无需重复填写；其他宿主的 AppSecret 在接入记录中维护，管理接口仅返回是否已配置，不回传明文，变更绑定时自动清除旧密钥。</p>
+<h3>Token 与接入方 AppID 绑定</h3>
+<p>同一个插件可被多个小程序安装。每个客户订阅可绑定一个接入方 AppID（不是插件提供方 AppID），绑定操作不重新生成 Token。已绑定的订阅请求必须同时带 <code>Authorization</code> 与 <code>X-Mini-Program-AppId</code>；缺少或不匹配返回 403，<code>data.code</code> 为 <code>MINI_PROGRAM_APP_ID_MISMATCH</code>，区别于订阅到期。目录、PNG、KML、临时禁飞及公告均执行相同校验。</p>
+<p>未绑定的旧订阅保持原 API 兼容。后台编辑传空字符串可解除绑定；旧管理客户端未传该字段时保留原绑定。单实例编辑立即清除鉴权缓存；多实例服务各自缓存最长 30 秒，变更时应同步刷新其他实例缓存。</p>
+<p>短时凭证每次请求都读取当前订阅并校验签名、有效期和 AppID；解除绑定、变更服务 Key、到期会阻止后续读取。普通长期 Token 的缓存策略保持原样。</p>
+<p>天气仍由宿主 requestWeather 直连原 Open-Meteo 服务，与订阅会话独立。已有商业天气服务可覆盖该回调，服务端商业 Key 不进入小程序。</p>
+<h3>朝晚霞与完整天气页</h3>
+<p>天气、风速详情、火烧云分布图均为独立页面，采用原版微信原生导航栏；天气页标题为“星球气象”。状态栏、返回键及胶囊由微信处理，不再在全屏地图组件内绘制天气导航。保留原导航主题颜色、模板、样式及图标，去掉个人 VIP 日期限制与购买入口。</p>
+<p>普通天气和海拔由宿主 <code>requestWeather</code> 访问原 Open-Meteo 接口；<code>reverseGeocode</code> 接收 GCJ-02 中心点，返回腾讯逆地理编码结果。调试宿主未填写 Key 时沿用原小程序公开地图配置；其他接入方应配置自己的 Key。</p>
+<p><code>requestGlow({endpoint,data})</code> 使用相同短时订阅会话直接读取既有 <code>/api/weather/glow/grid</code>、<code>/api/weather/glow/point</code>。有效绑定订阅可查看明后天，无个人 VIP 要求；原小程序个人会员规则不变，没有另建预测接口。</p>
+<p>火烧云图片沿用原短时签名 URL，最长一小时且不超过订阅到期边界，不包含长期 Token。宿主配置所选业务服务器的 downloadFile 合法域名，自有站点同步修改 <code>publicBaseUrl</code>。<code>downloadGlowFile</code> 透传 wx.downloadFile 参数并返回可取消任务。修改 AppID 绑定不会即时撤销已签发的图片链接，链接在签名到期前仍有效。分享路由由宿主配置 <code>weatherSharePath</code>。</p>
+<h2 id="section-5">5. 嵌入地图或打开插件页</h2>
+<p>宿主页面 JSON：</p>
+<pre><code class="language-json">{
+  &quot;usingComponents&quot;: { &quot;airspace-map&quot;: &quot;plugin://skylane/airspace-map&quot; },
+  &quot;navigationStyle&quot;: &quot;custom&quot;,
+  &quot;disableScroll&quot;: true
+}
+</code></pre>
+<p>宿主 WXML：</p>
+<pre><code class="language-xml">&lt;airspace-map height=&quot;100vh&quot; bind:ready=&quot;onMapReady&quot; bind:error=&quot;onMapError&quot; /&gt;
+</code></pre>
+<p>或在初始化后直接打开插件提供的页面：</p>
+<pre><code class="language-javascript">wx.navigateTo({ url: &#39;plugin://skylane/map&#39; });
+</code></pre>
+<p>组件 <code>height</code> 默认 <code>100vh</code>，最小高度 480px，适合全屏或高度足够的容器。所有布局使用 px、百分比和视口单位，支持手机及宽窗口。定位失败时用户仍可拖动地图查询。</p>
+<h2 id="section-6">6. 参数与事件</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>配置</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>request</code></td>
+<td>函数，必填</td>
+<td>仅 UOM、临时禁飞及公告；接收 <code>{path,data,responseType}</code>，返回 Promise <code>&lt;{statusCode,data}&gt;</code></td>
+</tr>
+<tr>
+<td><code>getLocation</code></td>
+<td>函数</td>
+<td>用户点击定位时调用，返回 GCJ-02 <code>{longitude,latitude}</code>；由宿主处理隐私授权</td>
+</tr>
+<tr>
+<td><code>requestWeather</code></td>
+<td>函数</td>
+<td>按示例在宿主定义，接收 Open-Meteo 格式 URL，返回 Promise <code>&lt;{statusCode,data}&gt;</code>；保持宿主直连的执行上下文，不依赖空域订阅。省略时为插件内部直连</td>
+</tr>
+<tr>
+<td><code>requestGlow</code></td>
+<td>函数</td>
+<td>接收 <code>{endpoint,data}</code>，返回原火烧云 HTTP <code>{statusCode,data}</code>；自动使用短时订阅凭证直读 grid/point，保留状态码与 reason</td>
+</tr>
+<tr>
+<td><code>reverseGeocode</code></td>
+<td>函数</td>
+<td>接收 GCJ-02 <code>{latitude,longitude}</code>，返回含 <code>formatted_addresses.recommend</code> 或 <code>address</code> 的位置结果</td>
+</tr>
+<tr>
+<td><code>downloadGlowFile</code></td>
+<td>函数</td>
+<td>在宿主上下文下载火烧云签名图片，透传 wx.downloadFile 参数并返回任务</td>
+</tr>
+<tr>
+<td><code>weatherSharePath</code></td>
+<td>字符串，可选</td>
+<td>宿主天气分享承接页路径</td>
+</tr>
+<tr>
+<td><code>openDocument</code></td>
+<td>函数，可选</td>
+<td>接收 <code>{url,name}</code>，宿主下载并打开附件；未配置则复制附件链接</td>
+</tr>
+<tr>
+<td><code>center</code></td>
+<td>对象</td>
+<td>初始 GCJ-02 中心点，默认长沙；不会自动读取用户位置</td>
+</tr>
+<tr>
+<td><code>scale</code></td>
+<td>数字</td>
+<td>初始缩放 3～18，默认 12</td>
+</tr>
+<tr>
+<td><code>requestDji</code></td>
+<td>函数</td>
+<td>宿主直接请求原大疆 URL，返回 wx.request 响应；不携带订阅凭证</td>
+</tr>
+<tr>
+<td><code>drone</code></td>
+<td>字符串</td>
+<td>大疆机型标识，默认 spark</td>
+</tr>
+<tr>
+<td><code>droneLabel</code></td>
+<td>字符串</td>
+<td>看板显示的机型名称，默认 DJI Spark；其他机型需与 <code>drone</code> 一致</td>
+</tr>
+<tr>
+<td><code>mapSubKey</code></td>
+<td>字符串</td>
+<td>可选的腾讯地图小程序 Key</td>
+</tr>
+<tr>
+<td><code>searchPlaces</code></td>
+<td>函数，可选</td>
+<td>接收 <code>(keyword, centerGCJ02)</code>，返回地点数组 <code>{id,title,address,location:{lat,lng}}</code>；配置后使用该宿主搜索服务</td>
+</tr>
+<tr>
+<td><code>publicBaseUrl</code></td>
+<td>字符串</td>
+<td>公告资源与火烧云签名图片的站点，默认 <code>https://skylane.cn</code></td>
+</tr>
+</tbody></table>
+</div><p>组件 <code>ready</code> 事件携带 <code>{center,scale}</code>，表示本轮可视区域查询完成；各层结果以看板显示为准。<code>error</code> 事件携带 <code>{layer,message,statusCode}</code>，<code>layer</code> 为 <code>uom/dji/temporary</code>。</p>
+<h2 id="section-7">7. 图层数据与错误处理</h2>
+<p>UOM、临时禁飞与公告共用订阅 AuthToken 和原有订阅到期规则，无额外 VIP 判断。大疆前端直连，订阅到期不影响其独立查询。UOM 小于 4 级不加载，4～13 级使用 PNG，14 级起使用 KML。KML 多边形内孔保持透明；大疆数据从 WGS84 转换，临时禁飞数据已为 GCJ-02。</p>
+<p>大疆查询单方向范围超过 20 度时提示放大。临时禁飞沿用原组件的视野计算与缓存缓冲，订阅附近查询支持最大 300 km 半径。请求失败、数据缺失或图层关闭均不会显示成“安全可飞”。临时禁飞保留分段生效时段和全部附加区域。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="接口说明表格"><table>
+<thead>
+<tr>
+<th>状态</th>
+<th>排查方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>插件未找到 / 无权限</td>
+<td>核对 provider、已发布版本、宿主是否已添加并获准</td>
+</tr>
+<tr>
+<td>未初始化</td>
+<td>在地图组件挂载前调用 <code>init</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td>短时会话失效会自动更新一次；仍失败时核对当前环境的微信身份校验配置</td>
+</tr>
+<tr>
+<td>403</td>
+<td>检查订阅有效期，通过原“API 接入管理”续期</td>
+</tr>
+<tr>
+<td>临时禁飞接口 404</td>
+<td>部署包含临时禁飞订阅路径的后端代码；不能当作空区域</td>
+</tr>
+<tr>
+<td>大疆数据不可用</td>
+<td>保留示例中的宿主 requestDji 回调，沿用原小程序域名与请求上下文；检查网络和大疆响应；不走订阅网关</td>
+</tr>
+<tr>
+<td>PNG 瓦片 404</td>
+<td>当前瓦片无数据，插件跳过；其他错误会提示</td>
+</tr>
+<tr>
+<td>当前小程序尚未绑定 API 订阅</td>
+<td>核对所选开发/生产环境中的绑定记录和当前宿主 AppID</td>
+</tr>
+<tr>
+<td>后台缺少当前小程序的微信校验配置</td>
+<td>本平台宿主复用已有微信配置；其他宿主在订阅记录中配置自己的 AppSecret</td>
+</tr>
+<tr>
+<td>当前服务器尚未更新插件自动接入接口</td>
+<td>重新编译、启动现有开发后端，使 POST /api/open/v1/plugin/session 生效</td>
+</tr>
+<tr>
+<td>403 / AppID 与订阅绑定不一致</td>
+<td>核对接入方 AppID、后台订阅绑定和宿主请求头；不要填写插件提供方 AppID</td>
+</tr>
+<tr>
+<td>天气请求域名未配置</td>
+<td>先确认已传入示例中的宿主 <code>requestWeather</code>，再核对宿主的两个 Open-Meteo 域名；不要把宿主与插件请求上下文混为一谈</td>
+</tr>
+<tr>
+<td>天气请求超时 / 502</td>
+<td>检查设备到天气上游的网络；自有适配器另查天气服务和网关状态；与空域订阅凭证无关</td>
+</tr>
+<tr>
+<td>模拟器可用、真机失败</td>
+<td>检查 HTTPS 合法域名、定位权限、隐私指引及微信基础库</td>
+</tr>
+</tbody></table>
+</div><h2 id="section-8">8. 联调与上线</h2>
+<ol>
+<li>提供方确认现有 UOM 及临时禁飞订阅路径可用、宿主沿用原小程序的大疆直连请求，再发布微信插件版本，并确认消费者可以添加。</li>
+<li>接入方开通现有 API 订阅并绑定 AppID；本平台小程序复用已有微信配置，其他小程序的校验密钥仅配在后台订阅记录。</li>
+<li>配置合法域名、宿主登录、定位隐私及天气适配器，再填写正式 provider/version。</li>
+<li>在开发者工具与真机分别验证标准/卫星/天地图切换、三个独立开关、定位同意与拒绝、天气详情、公告分页和附件。</li>
+<li>验证 401、403、弱网、快速拖图、后台切换及 13/14 级边界，确保没有旧区域残留。</li>
+<li>接入方提交自己的小程序审核并发布；插件更新由接入方显式升级版本后验证。</li>
+</ol>
+<p>代码交付包含 plugin/ 和宿主 miniprogram/。examples/server/proxy.mjs 仅保留为已有服务端转发客户的兼容示例，默认接入不依赖、不启动该服务。</p>
+</article>
+  </main>
+  <footer class="docs-footer wrap"><a href="/">← 返回低空星球</a><a href="#">回到顶部 ↑</a></footer>
+</body>
+</html>

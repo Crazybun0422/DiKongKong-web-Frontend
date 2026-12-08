@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'v
 import { useRoute } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import http from '../services/http'
+import CommunityCircleRankingSettings from './CommunityCircleRankingSettings.vue'
 
 const base = '/community-passphrases/admin'
 const route = useRoute()
@@ -193,6 +194,7 @@ onBeforeUnmount(() => { disposed = true; wordsVersion++ })
         </div>
         <a-button type="primary" :disabled="disabled" :loading="saving" @click="saveConfig">保存奖励配置</a-button>
       </section>
+      <section><CommunityCircleRankingSettings /></section>
       <section>
         <h3>今日口令 · {{ date }}</h3>
         <p>北京时间每天 00:00 从词库选词，词语本身就是口令。今日累计发放 {{ claimedCount }} 次。</p>
