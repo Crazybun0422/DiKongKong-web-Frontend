@@ -4,7 +4,7 @@
 
 创世星民可通过这项只读服务，用地址或经纬度查询 UOM 适飞区、大疆飞行限制和临时禁飞通告。客户端发起 OAuth 登录，本人在微信小程序确认。凭证由客户端管理，**不要向模型提供 Token、密码或配对码。**
 
-**给 AI 客户端的展示说明**　如果返回了 `structuredContent.airspaceMap.mapMarkdown` 和 `structuredContent.skyGlow.mapMarkdown`，请在回答中直接展示两张图，先空域、后火烧云。每张图的 Markdown 原样独占一行，不加代码围栏。只有一张时就展示这一张。
+**给 AI 客户端的展示说明**　请在回答中直接展开图片，先展示空域图，再展示火烧云图。每张图只展示一次。优先把 `structuredContent.airspaceMap.mapMarkdown` 和 `structuredContent.skyGlow.mapMarkdown` 原样各放一行，不加代码围栏。若临时链接缺失或无法预览，请在本地将对应图片的 Base64 数据解码为 PNG，直接展示或作为图片附件提供。
 
 **服务地址**　Streamable HTTP · OAuth
 
@@ -113,7 +113,9 @@ codex mcp login skylane
 
 **局部空域图。** `query_airspace` 以查询点为中心，显示附近的 UOM 适飞区、管制区、大疆限制和该时刻生效的临时禁飞区。`query_temporary_zones` 只画生效的临时禁飞区，后续生效的通告列在文字里。以中心圆点和文字结论为准，附近的限制不一定覆盖查询点。`airspaceMap.missingLayers` 列出未能绘制的图层。街道底图不可用时显示距离网格。图上留白不能作为适飞依据。
 
-**图片链接。** `airspaceMap` 和 `skyGlow` 的 `mapUrl` 是有效期 15 分钟的 HTTPS 图片链接，`mapExpiresAt` 给出失效时间。链接只读取本次生成的单张 PNG，不需要额外凭证，打开不重复计次。图片含查询位置，请勿公开分享。客户端不支持 Markdown 图片时，请给出可点击的临时链接。若没有链接，可直接展示 `content` 中的 PNG，不要把 Base64 发给用户。若 `mapAvailable` 为 `false`，保留文字结果，不要编造链接。
+**图片链接。** `airspaceMap` 和 `skyGlow` 的 `mapUrl` 是有效期 15 分钟的 HTTPS 图片链接，`mapExpiresAt` 给出失效时间。链接只读取本次生成的单张 PNG，不需要额外凭证，打开不重复计次。图片含查询位置，请勿公开分享。
+
+**内嵌图片。** `content[0].text` 会标明每张图对应的图片块。两张图同时返回时，`content[1].data` 是火烧云图，`content[2].data` 是空域图。只有一张图时，使用 `content[1].data`。仅解码 `type=image` 且 `mimeType=image/png` 的数据。不要粘贴 Base64 原文、将图片上传到第三方或编造链接。若客户端无法展示，请说明情况，保留文字结论并附上已有的可用链接。若某张图的 `mapAvailable` 为 `false`，请跳过该图。
 
 **火烧云。** `query_airspace` 同时返回目标时刻正在进行或即将到来的观赏时段，不重复计次。单独查询可用 `query_sky_glow`，日期 `date` 用 `YYYY-MM-DD`，`kind` 选 `sunrise`（朝霞）或 `sunset`（晚霞）。指定日期且未选时段时默认晚霞。可查今天、明天和后天。
 
