@@ -1,5 +1,9 @@
 # 适飞区图层 API 接入文档
 
+**[低空星球空域查询 MCP](https://skylane.cn/docs/api/mcp.html)**　给 AI 助手读取的 [airspace-mcp.md](https://skylane.cn/docs/api/airspace-mcp.md) · [纯文本](https://skylane.cn/docs/api/mcp.txt)
+
+连接 `https://skylane.cn/mcp` 时选择 Streamable HTTP 和 OAuth，由本人在微信小程序确认。无需填写下方商业 API 的 AuthToken，也无需允许模型访问敏感凭证。
+
 通过接入适飞区 API，平台可在自己的地图中展示 UOM 适飞区和临时禁飞区，并查询禁飞公告，使用现有订阅服务的 AuthToken。大疆图层沿用星球小程序的前端直连方式，与订阅 API 独立。
 
 文档版本：V2.2 · 更新时间：2026-11-15
@@ -22,7 +26,7 @@
 https://skylane.cn/api/open/v1/suitable-fly-zone
 ```
 
-所有接口都由业务后端直接提供，不经过静态资源 CDN。每次请求必须携带 B 端“API 接入管理”生成的 AuthToken：
+本节适用于商业 API。请求由业务后端直接处理，需携带在「API 接入管理」生成的 AuthToken。下方 curl 示例从本机环境变量 `SKYLANE_API_TOKEN` 读取该凭证。请勿把令牌粘贴到 AI 对话中。
 
 ```http
 Authorization: Bearer <AuthToken>
@@ -40,7 +44,7 @@ X-Mini-Program-AppId: wx0123456789abcdef
 
 ```bash
 curl \
-  -H 'Authorization: Bearer YOUR_AUTH_TOKEN' \
+  -H "Authorization: Bearer ${SKYLANE_API_TOKEN:?missing SKYLANE_API_TOKEN}" \
   'https://skylane.cn/api/open/v1/suitable-fly-zone/catalog'
 ```
 
@@ -112,7 +116,7 @@ Authorization: Bearer <AuthToken>
 
 ```bash
 curl \
-  -H 'Authorization: Bearer YOUR_AUTH_TOKEN' \
+  -H "Authorization: Bearer ${SKYLANE_API_TOKEN:?missing SKYLANE_API_TOKEN}" \
   'https://skylane.cn/api/open/v1/suitable-fly-zone/tiles/collected_exact_geojson_merged_geojson_tiles/current/13/6665/3425.png' \
   --output tile.png
 ```
@@ -165,7 +169,7 @@ Authorization: Bearer <AuthToken>
 
 ```bash
 curl \
-  -H 'Authorization: Bearer YOUR_AUTH_TOKEN' \
+  -H "Authorization: Bearer ${SKYLANE_API_TOKEN:?missing SKYLANE_API_TOKEN}" \
   'https://skylane.cn/api/open/v1/suitable-fly-zone/kml/tiles?minLng=112.90&minLat=28.20&maxLng=112.96&maxLat=28.26&limit=48'
 ```
 
@@ -227,7 +231,7 @@ Authorization: Bearer <AuthToken>
 
 ```bash
 curl \
-  -H 'Authorization: Bearer YOUR_AUTH_TOKEN' \
+  -H "Authorization: Bearer ${SKYLANE_API_TOKEN:?missing SKYLANE_API_TOKEN}" \
   'https://skylane.cn/api/open/v1/suitable-fly-zone/kml/tiles/nearby?longitude=112.928&latitude=28.228&radiusMeters=5000&limit=48'
 ```
 
@@ -237,7 +241,7 @@ curl \
 
 ```bash
 curl \
-  -H 'Authorization: Bearer YOUR_AUTH_TOKEN' \
+  -H "Authorization: Bearer ${SKYLANE_API_TOKEN:?missing SKYLANE_API_TOKEN}" \
   'https://skylane.cn/api/open/v1/suitable-fly-zone/kml/13/6665/3425.kml?layerKey=geojson_kml_tiles%2Ftile13' \
   --output 3425.kml
 ```

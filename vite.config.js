@@ -94,6 +94,7 @@ export default defineConfig({
         home: path.resolve(projectRoot, 'index.html'),
         apiDocs: path.resolve(projectRoot, 'docs/api/index.html'),
         pluginDocs: path.resolve(projectRoot, 'docs/api/plugin.html'),
+        mcpDocs: path.resolve(projectRoot, 'docs/api/mcp.html'),
         admin: path.resolve(projectRoot, 'admin/index.html'),
         droneRace: path.resolve(projectRoot, 'games/drone-race/index.html'),
         droneMerge: path.resolve(projectRoot, 'games/drone-merge/index.html'),
