@@ -11,18 +11,22 @@ const search = ref('')
 const filter = ref('all')
 const tab = ref('members')
 const endpoint = '/admin/mcp'
+const selectedOwner = ref(null)
+const maxMinute = 20
+const maxDay = 1000
 const tools = {
   query_airspace: '综合空域查询',
+  query_sky_glow: '火烧云分布与指数',
   query_temporary_zones: '临时禁飞通告',
   geocode_address: '地址转坐标',
   reverse_geocode: '坐标转地址',
 }
 const statuses = { connected: '已授权', idle: '未授权', expired: '已到期', blocked: '已暂停', ineligible: '无资格' }
-const labels = { MAP: '地图', UOM: '适飞区', DJI: '大疆', TEMP: '临时管制' }
+const labels = { MAP: '地图', UOM: '适飞区', DJI: '大疆', TEMP: '临时管制', GLOW: '火烧云分布图' }
 const outcomes = {
   OK: '完整返回', NEEDS_SELECTION: '待选择地点', MAP_UNAVAILABLE: '地图不可用',
   INVALID_INPUT: '输入有误', LOCATION_NOT_FOUND: '地点不明确',
-  DATA_UNAVAILABLE: '空域数据不可用', INTERNAL_ERROR: '服务异常',
+  DATA_UNAVAILABLE: '空域数据不可用', GLOW_UNAVAILABLE: '火烧云预报暂不可用', INTERNAL_ERROR: '服务异常',
 }
 const sources = [
   ['mapEnabled', '腾讯地图', '地址与坐标互查'],
@@ -49,15 +53,19 @@ const metricColumns = [
 const status = (member) => {
   if (member.blocked) return 'blocked'
   if (!member.founder) return 'ineligible'
+  if (member.connections?.length) return 'connected'
   if (!member.expires) return 'idle'
   return Number(member.expires) > snapshot.value.serverTime ? 'connected' : 'expired'
 }
 const members = computed(() => (snapshot.value?.members || []).map(user => ({ ...user, status: status(user) })))
+const selectedMember = computed(() => members.value.find(u => u.uid === selectedOwner.value && u.connections?.length))
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
   return members.value.filter(user =>
     (filter.value === 'all' || user.status === filter.value) &&
-    [user.code, user.nickname, user.host, user.client, user.number_label].some(text => String(text ?? '').toLowerCase().includes(q)))
+    [user.code, user.nickname, user.host, user.client, user.number_label,
+      ...(user.connections || []).flatMap(c => [c.clientName, c.host])]
+      .some(text => String(text ?? '').toLowerCase().includes(q)))
 })
 const metrics = computed(() => (snapshot.value?.metrics || []).map(m => ({
   ...m, key: m.tool + '-' + m.outcome,
@@ -84,8 +92,8 @@ const totals = computed(() => {
 })
 const changed = computed(() => draft.value && Object.keys(draft.value).some(k => draft.value[k] !== snapshot.value.settings[k]))
 const valid = computed(() => Number.isInteger(draft.value?.minuteLimit) && draft.value.minuteLimit > 0 &&
-  draft.value.minuteLimit <= 600 && Number.isInteger(draft.value.dayLimit) &&
-  draft.value.dayLimit > 0 && draft.value.dayLimit <= 100000)
+  draft.value.minuteLimit <= maxMinute && Number.isInteger(draft.value.dayLimit) &&
+  draft.value.dayLimit > 0 && draft.value.dayLimit <= maxDay)
 const time = (epoch) => !epoch ? '—' : new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -118,12 +126,15 @@ async function save() {
   } catch (e) { report(e) }
   finally { busy.value = false }
 }
-function manage(member, action) {
-  const title = { suspend: '暂停此账号', resume: '恢复使用资格', revoke: '解除授权' }[action]
+function manage(member, action, connection) {
+  const title = { suspend: '暂停此账号', resume: '恢复使用资格', revoke: '解除授权', revokeAll: '解除全部授权' }[action]
   const detail = {
-    suspend: '当前授权会立即失效，恢复资格后需重新连接。',
+    suspend: '此账号所有客户端的授权会立即失效，恢复资格后需重新连接。',
     resume: '恢复后，用户可以在小程序重新确认授权。',
-    revoke: '解除后，原客户端将无法继续查询，用户可以重新授权。',
+    revoke: connection
+      ? '确认解除 ' + connection.clientName + '（' + connection.host + '）的授权？其他客户端不受影响。'
+      : '解除后，原客户端将无法继续查询，用户可以重新授权。',
+    revokeAll: '该会员全部客户端的授权将立即失效。恢复使用时需分别重新授权。',
   }[action]
   Modal.confirm({
     title: title + ' · ' + member.code, content: detail, okText: title, cancelText: '取消',
@@ -133,11 +144,13 @@ function manage(member, action) {
       busy.value = true
       error.value = ''
       try {
-        await http.post(endpoint + '/' + member.uid + '/' + action)
+        await http.post(endpoint + '/' + member.uid + '/' + action, null,
+          connection ? { params: { connectionId: connection.connectionId } } : undefined)
         message.success('已更新用户授权状态')
       } catch (e) { report(e); return }
       finally { busy.value = false }
       await load()
+      if (!selectedMember.value) selectedOwner.value = null
     },
   })
 }
@@ -149,7 +162,7 @@ onMounted(load)
     <header>
       <div>
         <h1>MCP 服务管理</h1>
-        <p>创世星民通过微信小程序授权，每个账号同时连接一个客户端。</p>
+        <p>创世星民通过微信小程序授权，每个账号最多连接 {{ snapshot?.maxConnections || 4 }} 台客户端，所有客户端共享调用额度。</p>
       </div>
       <a-button :loading="busy" @click="load">刷新</a-button>
     </header>
@@ -180,12 +193,16 @@ onMounted(load)
                 <small>{{ record.code }}{{ record.number_label ? ' · NO. ' + record.number_label : '' }}</small>
               </template>
               <a-tag v-else-if="column.key === 'status'" :color="record.status === 'connected' ? 'green' : record.blocked ? 'red' : 'default'">{{ statuses[record.status] }}</a-tag>
-              <template v-else-if="column.key === 'client'">{{ record.client || '—' }}<small>{{ record.host }}</small></template>
+              <template v-else-if="column.key === 'client'">
+                {{ record.client || '—' }}<small>{{ record.host }}</small>
+                <small v-if="record.connections?.length > 1">共 {{ record.connections.length }} 台，显示最近授权的一台</small>
+              </template>
               <template v-else-if="column.key === 'granted'">{{ time(record.granted) }}<small v-if="record.expires">{{ time(record.expires) }}</small></template>
               <template v-else-if="column.key === 'last_used'">{{ time(record.last_used) }}</template>
               <template v-else-if="column.key === 'calls'">{{ record.today }} / {{ record.total }}</template>
               <a-space v-else-if="column.key === 'actions'" :size="8">
-                <a-button v-if="record.status === 'connected'" type="link" size="small" :disabled="busy" @click="manage(record, 'revoke')">解除授权</a-button>
+                <a-button v-if="record.connections?.length > 1" type="link" size="small" :disabled="busy" @click="selectedOwner = record.uid">管理 {{ record.connections.length }} 台</a-button>
+                <a-button v-else-if="record.status === 'connected'" type="link" size="small" :disabled="busy" @click="manage(record, 'revoke', record.connections?.[0])">解除授权</a-button>
                 <a-button v-if="record.founder" type="link" size="small" :disabled="busy" @click="manage(record, record.blocked ? 'resume' : 'suspend')">{{ record.blocked ? '恢复' : '暂停' }}</a-button>
               </a-space>
             </template>
@@ -207,9 +224,10 @@ onMounted(load)
               <div><strong>开放空域查询 MCP</strong><small>关闭后暂停授权和查询，已授权的有效期继续计算。</small></div>
               <a-switch v-model:checked="draft.enabled" aria-label="开放空域查询 MCP" :disabled="busy" />
             </div>
+            <p class="hint">按账号合并计数，每分钟最多 {{ maxMinute }} 次，每天最多 {{ maxDay }} 次。每日额度在北京时间零点恢复。</p>
             <div class="limits">
-              <label>每人每分钟上限<a-input-number v-model:value="draft.minuteLimit" :min="1" :max="600" :precision="0" :disabled="busy" /></label>
-              <label>每人每日上限<a-input-number v-model:value="draft.dayLimit" :min="1" :max="100000" :precision="0" :disabled="busy" /></label>
+              <label>每人每分钟上限<a-input-number v-model:value="draft.minuteLimit" :min="1" :max="maxMinute" :precision="0" :disabled="busy" /></label>
+              <label>每人每日上限<a-input-number v-model:value="draft.dayLimit" :min="1" :max="maxDay" :precision="0" :disabled="busy" /></label>
             </div>
             <h2>数据来源</h2>
             <div v-for="[field, name, detail] of sources" :key="field" class="setting">
@@ -234,12 +252,28 @@ onMounted(load)
           </div>
         </a-tab-pane>
       </a-tabs>
+      <a-modal v-if="selectedMember" :open="true" :title="'客户端授权 · ' + selectedMember.code"
+        :footer="null" @cancel="selectedOwner = null">
+        <div v-for="client in selectedMember.connections" :key="client.connectionId" class="mcp-device">
+          <div>
+            <strong>{{ client.clientName }}</strong>
+            <div>{{ client.host }}</div>
+            <div>授权时间 {{ time(client.grantedAt) }}</div>
+            <div>到期时间 {{ time(client.expiresAt) }}</div>
+            <div>最近调用 {{ time(client.lastUsedAt) }}</div>
+          </div>
+          <a-button danger size="small" :disabled="busy" @click="manage(selectedMember, 'revoke', client)">解除授权</a-button>
+        </div>
+        <a-button v-if="selectedMember.connections.length > 1" danger :disabled="busy" @click="manage(selectedMember, 'revokeAll')">解除全部授权</a-button>
+      </a-modal>
     </template>
   </div>
 </template>
 
 <style scoped>
 .mcp-admin { min-width: 0; color: var(--admin-text); display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.mcp-device { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0; border-top: 1px solid rgba(127,127,127,.22); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.mcp-device > div { flex: 1 1 260px; min-width: 0; }
 header, .endpoint, .controls, .setting, .actions, .limits { display: flex; align-items: center; gap: 14px; }
 header, .setting { justify-content: space-between; }
 header :deep(.ant-btn) { flex: none; white-space: nowrap; }
