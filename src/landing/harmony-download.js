@@ -1,3 +1,5 @@
+import { setText } from './language.js';
+
 export function initHarmonyDownload(openDialog) {
   const button = document.getElementById('download-harmony');
   const label = document.getElementById('harmony-download-label');
@@ -12,7 +14,8 @@ export function initHarmonyDownload(openDialog) {
     button.removeAttribute('href');
     button.removeAttribute('download');
     button.setAttribute('aria-busy', 'true');
-    label.textContent = '获取安装包…';
+    setText(label, '获取安装包…', 'Checking for updates…');
+    setText(status, '正在获取鸿蒙版本信息', 'Checking for HarmonyOS updates…');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
@@ -21,8 +24,8 @@ export function initHarmonyDownload(openDialog) {
       const result = await response.json();
       if (!result.success) throw new Error();
       if (!result.data) {
-        label.textContent = '刷新安装包';
-        status.textContent = '鸿蒙安装包尚未发布';
+        setText(label, '刷新安装包', 'Check again');
+        setText(status, '鸿蒙安装包尚未发布', 'The HarmonyOS package is not available yet.');
         return;
       }
       const release = result.data;
@@ -34,11 +37,12 @@ export function initHarmonyDownload(openDialog) {
       current = release;
       button.href = release.downloadUrl;
       button.download = `LowLatitudePlanet-Harmony-${release.versionCode}.hap`;
-      label.textContent = '下载鸿蒙 HAP';
-      status.textContent = `v${release.versionName} · ${(release.sizeBytes / 1024 / 1024).toFixed(1)} MB`;
+      setText(label, '下载鸿蒙 HAP', 'Download HAP');
+      const version = `v${release.versionName} · ${(release.sizeBytes / 1024 / 1024).toFixed(1)} MB`;
+      setText(status, version);
     } catch {
-      label.textContent = '重新获取安装包';
-      status.textContent = '版本信息暂未获取，点击重试';
+      setText(label, '重新获取安装包', 'Try again');
+      setText(status, '版本信息暂未获取，点击重试', 'Version unavailable. Tap to retry.');
     } finally {
       clearTimeout(timeout);
       loading = false;
@@ -57,12 +61,14 @@ export function initHarmonyDownload(openDialog) {
       || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
     if (!wechat && !apple) return; // Browser streams the HAP, including resumable downloads.
     event.preventDefault();
-    document.getElementById('harmony-download-title').textContent = apple ? '适用于原生鸿蒙' : '在浏览器中下载';
-    document.getElementById('harmony-download-tip').textContent = apple
-      ? 'HAP 无法安装在 iPhone 或 iPad 上，可通过微信体验低空星球小程序。'
-      : '点击微信右上角“···”，选择“在浏览器打开”，即可下载鸿蒙 HAP 测试包。';
+    if (apple) {
+      setText(document.getElementById('harmony-download-title'), '适用于原生鸿蒙', 'HarmonyOS only');
+      setText(document.getElementById('harmony-download-tip'),
+        'HAP 无法安装在 iPhone 或 iPad 上，可通过微信体验低空星球小程序。',
+        'HAP files cannot be installed on iPhones or iPads. Try our WeChat Mini Program instead.');
+    }
     copy.hidden = apple;
-    copy.textContent = '复制下载地址';
+    setText(copy, '复制下载地址', 'Copy download link');
     openDialog('harmony-download-dialog', button);
   });
   button.addEventListener('keydown', event => {
@@ -72,8 +78,8 @@ export function initHarmonyDownload(openDialog) {
     if (!current) return;
     try {
       await navigator.clipboard.writeText(new URL(current.downloadUrl, location.origin).href);
-      copy.textContent = '已复制，请在浏览器中打开';
-    } catch { copy.textContent = '请点击右上角，在浏览器中打开'; }
+      setText(copy, '已复制，请在浏览器中打开', 'Link copied. Open in a browser.');
+    } catch { setText(copy, '请点击右上角，在浏览器中打开', 'Use the top-right menu to open in a browser.'); }
   });
   // Re-entering the tab picks up newly uploaded or switched releases, without polling.
   document.getElementById('tab-harmony').addEventListener('click', load);

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { authError } from '../i18n/authError'
 import { message } from 'ant-design-vue'
 import http from '../services/http'
 
@@ -12,7 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:visible', 'login-success'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n({ useScope: 'parent' })
 
 const captchaId = ref('')
 const pieceY = ref(0)
@@ -33,26 +34,7 @@ const showHint = computed(
   () => props.visible && !isVerifying.value && currentX.value === 0,
 )
 
-const extractErrorMessage = (error) => {
-  const fallback = t('messages.requestFailed')
-  const data = error?.response?.data
-  if (!data) {
-    return error?.message || fallback
-  }
-  if (typeof data === 'string') {
-    return data
-  }
-  if (data.msg) {
-    return data.msg
-  }
-  if (typeof data.message === 'string') {
-    return data.message
-  }
-  if (data.message && typeof data.message === 'object') {
-    return Object.values(data.message).join('、')
-  }
-  return fallback
-}
+const extractErrorMessage = error => authError(error, locale.value, t('messages.requestFailed'))
 
 const resetSliderBackground = () => {
   if (slider.value) {
@@ -207,7 +189,7 @@ onMounted(() => {
           v-if="bgDataUrl"
           class="bg"
           :src="bgDataUrl"
-          alt="captcha background"
+          :alt="t('captcha.background')"
           @load="computeMaxLeft"
         />
         <img
@@ -215,7 +197,7 @@ onMounted(() => {
           ref="pieceImg"
           class="piece"
           :src="pieceDataUrl"
-          alt="captcha piece"
+          :alt="t('captcha.piece')"
           @load="
             updatePieceDimensions();
             positionPiece();

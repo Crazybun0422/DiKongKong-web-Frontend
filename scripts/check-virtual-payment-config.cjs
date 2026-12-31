@@ -50,7 +50,7 @@ const output = path.resolve('build/checks/virtual-payment-config');
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(baseUrl + '/admin/settings');
     await page.getByRole('tab', { name: '支付设置', exact: true }).click();
-    const card = page.locator('.ant-card').filter({ has: page.locator('.ant-card-head-title', { hasText: '微信虚拟支付 · 会员与群解锁' }) }).last();
+    const card = page.locator('.ant-card').filter({ has: page.locator('.ant-card-head-title', { hasText: '微信虚拟支付 · 会员、群解锁与星球有市' }) }).last();
     const field = label => card.locator('.ant-form-item').filter({ has: page.locator('.ant-form-item-label', { hasText: label }) }).locator('input');
     const save = card.getByRole('button', { name: '保存配置', exact: true });
     await field('OfferID').waitFor();

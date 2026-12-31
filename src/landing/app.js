@@ -1,7 +1,9 @@
+import { initLanguage } from './language.js';
 import miniprogramCodeUrl from './assets/miniprogram-code.jpg';
 import { initAndroidDownload } from './android-download.js';
 import { initHarmonyDownload } from './harmony-download.js';
 
+initLanguage();
 document.getElementById('download-code').href = miniprogramCodeUrl;
 
 const appTabs = Array.from(document.querySelectorAll('.app-tab'));
@@ -50,7 +52,6 @@ document.querySelectorAll('dialog').forEach(dialog => {
 });
 document.querySelectorAll('[data-app]').forEach(button => {
   button.addEventListener('click', event => {
-    document.querySelector('#download-dialog p').textContent = `${button.dataset.app} 正在紧锣密鼓地筹备中，敬请期待。`;
     openDialog('download-dialog', event.currentTarget);
   });
 });

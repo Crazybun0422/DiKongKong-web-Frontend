@@ -70,6 +70,11 @@ const routes = [
         component: DiscoveryPromotionView,
       },
       {
+        path: 'mcp',
+        name: 'mcp',
+        component: () => import('../views/dashboard/McpManagementView.vue'),
+      },
+      {
         path: 'api-access',
         name: 'apiAccess',
         component: ApiAccessManagementView,

@@ -104,6 +104,11 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
+      '^/mcp(?:[?]|$)': { target: devApiTarget, changeOrigin: true },
+      '^/[.]well-known/oauth-(?:authorization-server|protected-resource)(?:/mcp)?(?:[?]|$)': {
+        target: devApiTarget,
+        changeOrigin: true,
+      },
       '/api': {
         target: devApiTarget,
         changeOrigin: true,

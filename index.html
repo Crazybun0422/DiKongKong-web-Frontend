@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111413"><meta name="description" content="低空星球：探索适飞区、结识飞行同好、分享航拍。Android App 公测中，下载体验；也可微信扫码进入小程序。">
-<title>低空星球 — 让飞行，连接更多可能。</title>
+<meta name="theme-color" content="#111413"><meta name="description" content="低空星球：探索适飞区、结识飞行同好、分享航拍。Android App 公测中，下载体验；也可微信扫码进入小程序。" data-en-content="Low Altitude Planet helps drone pilots explore airspace, meet other pilots and share aerial photos. Try the Android beta or scan the code in WeChat.">
+<title data-en="Low Altitude Planet — Every flight connects us.">低空星球 — 让飞行，连接更多可能。</title>
 <link rel="icon" href="/src/landing/assets/logo.png" type="image/png"><link rel="stylesheet" href="/src/landing/style.css">
 </head>
 <body>
@@ -13,43 +13,56 @@
 <symbol id="icon-android" viewBox="0 0 24 24"><path d="m6 3 2 3m10-3-2 3M4 12a8 8 0 0 1 16 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8.5" cy="9" r="1" fill="currentColor"/><circle cx="15.5" cy="9" r="1" fill="currentColor"/><path d="M4 15h16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="currentColor"/></symbol>
 </defs></svg>
 <header class="header wrap">
-<a class="brand" href="#top" aria-label="低空星球首页"><span class="brand-mark"><img src="/src/landing/assets/logo.png" alt="低空星球 Logo" width="1232" height="1232"></span><span>低空星球</span></a>
-<nav aria-label="主导航"><a class="api-entry" href="/docs/api/">API接入文档 <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a></nav>
+<a class="brand" href="#top" aria-label="低空星球首页" data-en-aria-label="Low Altitude Planet home"><span class="brand-mark"><img src="/src/landing/assets/logo.png" alt="低空星球 Logo" data-en-alt="Low Altitude Planet logo" width="1232" height="1232"></span><span data-en="Low Altitude Planet">低空星球</span></a>
+<nav aria-label="主导航" data-en-aria-label="Main navigation">
+  <a class="api-entry" href="/docs/api/"><span data-en="API docs">API接入文档</span> <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+  <button class="language-switch" type="button" lang="en" aria-label="Switch to English">EN</button>
+</nav>
 </header>
 <main id="top">
 <section class="hero wrap" aria-labelledby="hero-title">
-<div class="hero-copy"><h1 id="hero-title">让飞行，<br><span>连接更多可能。</span></h1><p>让热爱找到伙伴，<br>让专业遇见需求。</p></div>
-<div class="space-scene" id="space-scene" aria-label="自动循环：旋转的低空星球、独立环绕飞行的无人机，接近后融入真实横向地图">
-<img class="flight-fallback" src="/src/landing/assets/orbit-and-map-fallback-v4.webp" alt="无人机环绕旋转星球，再进入铺满画面的真实地图" width="720" height="540" fetchpriority="high">
-<video class="flight-video" id="flight-video" autoplay loop muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="星球自转、无人机环绕与地图实录，自动静音循环播放" width="1080" height="810">
+<div class="hero-copy"><h1 id="hero-title"><span data-en="Every flight">让飞行，</span><br><span data-en="connects us.">连接更多可能。</span></h1><p><span data-en="Meet fellow pilots.">让热爱找到伙伴，</span><br><span data-en="Find work that fits your skills.">让专业遇见需求。</span></p></div>
+<div class="space-scene" id="space-scene" aria-label="自动循环：旋转的低空星球、独立环绕飞行的无人机，接近后融入真实横向地图" data-en-aria-label="A drone circles a rotating planet as the view zooms in to a map.">
+<img class="flight-fallback" src="/src/landing/assets/orbit-and-map-fallback-v4.webp" alt="无人机环绕旋转星球，再进入铺满画面的真实地图" data-en-alt="A drone circling a planet before the view zooms in to a map." width="720" height="540" fetchpriority="high">
+<video class="flight-video" id="flight-video" autoplay loop muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="星球自转、无人机环绕与地图实录，自动静音循环播放" data-en-aria-label="A drone orbits a planet and flies into a map. Silent looping video." width="1080" height="810">
 <source src="/src/landing/assets/orbit-and-map-v4.mp4" type="video/mp4">
 </video>
 </div>
 </section>
-<section class="products wrap" aria-label="体验低空星球">
-<article class="product-card mini-card" id="mini"><div class="mini-copy"><h2>微信小程序</h2><p>探索适飞区，约上同好，分享航拍。<br>不用安装，微信扫码即刻体验。</p><span class="scan-hint">微信扫一扫 <svg><use href="#icon-arrow"/></svg></span></div><button class="qr-button" id="show-code" aria-label="放大低空星球小程序码"><img src="/src/landing/assets/miniprogram-code.jpg" alt="低空星球微信小程序码，可用微信扫一扫识别" width="430" height="430"><span>点击放大</span></button></article>
-<article class="product-card app-card" aria-label="低空星球 App">
-  <div class="app-tabs" role="tablist" aria-label="选择 App 平台">
+<section class="products wrap" aria-label="体验低空星球" data-en-aria-label="Try Low Altitude Planet">
+<article class="product-card mini-card" id="mini">
+  <div class="mini-copy">
+    <h2 data-en="WeChat Mini Program">微信小程序</h2>
+    <p><span data-en="Explore airspace, ">探索适飞区，</span><span data-en="meet pilots ">约上同好，</span><span data-en="and share photos.">分享航拍。</span><br><span data-en="No installation needed. ">不用安装，</span><span data-en="Scan in WeChat to try it.">微信扫码即刻体验。</span></p>
+    <span class="scan-hint"><span data-en="Scan with WeChat">微信扫一扫</span> <svg><use href="#icon-arrow"/></svg></span>
+  </div>
+  <button class="qr-button" id="show-code" aria-label="放大低空星球小程序码" data-en-aria-label="Enlarge the WeChat Mini Program code">
+    <img src="/src/landing/assets/miniprogram-code.jpg" alt="低空星球微信小程序码，可用微信扫一扫识别" data-en-alt="Scan this code in WeChat to open Low Altitude Planet" width="430" height="430">
+    <span data-en="Tap to enlarge">点击放大</span>
+  </button>
+</article>
+<article class="product-card app-card" aria-label="低空星球 App" data-en-aria-label="Low Altitude Planet apps">
+  <div class="app-tabs" role="tablist" aria-label="选择 App 平台" data-en-aria-label="Choose your platform">
     <button class="app-tab" type="button" role="tab" id="tab-android" aria-controls="panel-android" aria-selected="true">Android</button>
-    <button class="app-tab" type="button" role="tab" id="tab-harmony" aria-controls="panel-harmony" aria-selected="false" tabindex="-1">鸿蒙</button>
+    <button class="app-tab" type="button" role="tab" id="tab-harmony" aria-controls="panel-harmony" aria-selected="false" tabindex="-1" data-en="HarmonyOS">鸿蒙</button>
     <button class="app-tab" type="button" role="tab" id="tab-ios" aria-controls="panel-ios" aria-selected="false" tabindex="-1">iOS</button>
   </div>
   <div class="app-panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android">
-    <div class="product-heading"><h2><svg aria-hidden="true"><use href="#icon-android"/></svg>Android App</h2><span class="badge beta-badge"><span aria-hidden="true"></span>公测中</span></div>
-    <p>地图探索、同好连接与飞行分享。<br>原生飞行体验，邀你先行。</p>
+    <div class="product-heading"><h2><svg aria-hidden="true"><use href="#icon-android"/></svg>Android App</h2><span class="badge beta-badge"><span aria-hidden="true"></span><span data-en="Public beta">公测中</span></span></div>
+    <p><span data-en="Explore the map, meet pilots and share flights.">地图探索、同好连接与飞行分享。</span><br><span data-en="Try the native Android app today.">原生飞行体验，邀你先行。</span></p>
     <a class="button black" id="download-app" tabindex="0" download aria-busy="true"><span id="download-label">获取安装包…</span><svg aria-hidden="true"><use href="#icon-download"/></svg></a>
     <div id="android-version" class="app-version" role="status">仅支持 Android · 正在获取版本信息</div>
   </div>
   <div class="app-panel" role="tabpanel" id="panel-harmony" aria-labelledby="tab-harmony" hidden>
-    <div class="product-heading"><h2>鸿蒙 App</h2><span class="badge beta-badge" id="harmony-release-badge"><span aria-hidden="true"></span>公测中</span></div>
-    <p>HarmonyOS 5.0 及以上手机、平板。<br>HAP 测试包，需符合签名和设备授权。</p>
+    <div class="product-heading"><h2 data-en="HarmonyOS App">鸿蒙 App</h2><span class="badge beta-badge" id="harmony-release-badge"><span aria-hidden="true"></span><span data-en="Public beta">公测中</span></span></div>
+    <p><span data-en="For phones and tablets running HarmonyOS 5.0 or later.">HarmonyOS 5.0 及以上手机、平板。</span><br><span data-en="The test HAP requires a valid signature and device authorization.">HAP 测试包，需符合签名和设备授权。</span></p>
     <a class="button black" id="download-harmony" tabindex="0" aria-busy="true"><span id="harmony-download-label">获取安装包…</span><svg aria-hidden="true"><use href="#icon-download"/></svg></a>
     <div id="harmony-version" class="app-version" role="status">正在获取鸿蒙版本信息</div>
   </div>
   <div class="app-panel" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios" hidden>
-    <div class="product-heading"><h2>iOS App</h2><span class="badge">筹备中</span></div>
-    <p>在 iPhone 上，发现更多飞行乐趣。<br>iOS 体验正在筹备，敬请期待。</p>
-    <button class="button black" data-app="iOS App">下载 App <svg aria-hidden="true"><use href="#icon-download"/></svg></button>
+    <div class="product-heading"><h2>iOS App</h2><span class="badge" data-en="Coming soon">筹备中</span></div>
+    <p><span data-en="Discover new ways to fly with your iPhone.">在 iPhone 上，发现更多飞行乐趣。</span><br><span data-en="Our iOS app is in development.">iOS 体验正在筹备，敬请期待。</span></p>
+    <button class="button black" data-app="iOS App"><span data-en="Download app">下载 App</span> <svg aria-hidden="true"><use href="#icon-download"/></svg></button>
   </div>
 </article>
 </section>
@@ -66,15 +79,15 @@
       </g>
       <path d="M23 23h16M31 15v16M251 129h12M257 123v12" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/>
     </svg>
-    <span>画出来，飞起来。</span>
+    <span data-en="Draw it. Fly it.">画出来，飞起来。</span>
   </div>
   <div class="game-copy">
-    <span class="game-eyebrow">低空星球 · 飞行小游戏</span>
-    <h2 id="drone-game-title">涂鸦飞行</h2>
-    <p>画一架自己的无人机，穿越六条赛道。<br>选择喜欢的机型，开始你的飞行。</p>
-    <div class="game-features"><span>自由绘制</span><span>277 款机型</span><span>手机也能玩</span></div>
+    <span class="game-eyebrow" data-en="Low Altitude Planet · Flight game">低空星球 · 飞行小游戏</span>
+    <h2 id="drone-game-title" data-en="Sketch &amp; Fly">涂鸦飞行</h2>
+    <p><span data-en="Draw your own drone ">画一架自己的无人机，</span><span data-en="and race through six courses.">穿越六条赛道。</span><br><span data-en="Or choose a model and take off.">选择喜欢的机型，开始你的飞行。</span></p>
+    <div class="game-features"><span data-en="Draw your own">自由绘制</span><span data-en="277 models">277 款机型</span><span data-en="Play on mobile">手机也能玩</span></div>
   </div>
-  <a class="button primary game-play" href="/games/drone-race/">开始飞行 <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+  <a class="button primary game-play" href="/games/drone-race/"><span data-en="Start flying">开始飞行</span> <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
 </section>
 <section class="game-section wrap" aria-labelledby="drone-merge-title">
   <div class="game-preview" aria-hidden="true">
@@ -84,22 +97,50 @@
       <circle cx="107" cy="73" r="18" fill="#f4ba70"/><image href="/src/games/drone-merge/assets/dji-neo.png" x="89" y="55" width="36" height="36"/>
       <circle cx="151" cy="55" r="15" fill="#71c8cb"/><image href="/src/games/drone-merge/assets/potensic-atom-se.png" x="136" y="40" width="30" height="30"/>
     </svg>
-    <span>合成大疆</span>
+    <span data-en="Drone Merge">合成大疆</span>
   </div>
   <div class="game-copy">
-    <span class="game-eyebrow">低空星球 · 合成小游戏</span>
-    <h2 id="drone-merge-title">合成大疆</h2>
-    <p>自动发射，左右移动。<br>7 级机型图片合成，从 ATOM SE 到 DJI、UOM。</p>
-    <div class="game-features"><span>自动发射</span><span>碰撞合成</span><span>手机也能玩</span></div>
+    <span class="game-eyebrow" data-en="Low Altitude Planet · Merge game">低空星球 · 合成小游戏</span>
+    <h2 id="drone-merge-title" data-en="Drone Merge">合成大疆</h2>
+    <p><span data-en="Move left or right as drones launch automatically.">自动发射，左右移动。</span><br><span data-en="Merge drones through seven levels, ">7 级机型图片合成，</span><span data-en="from ATOM SE to DJI and UOM.">从 ATOM SE 到 DJI、UOM。</span></p>
+    <div class="game-features"><span data-en="Auto-launch">自动发射</span><span data-en="Merge on impact">碰撞合成</span><span data-en="Play on mobile">手机也能玩</span></div>
   </div>
-  <a class="button primary game-play" href="/games/drone-merge/">开始合成 <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+  <a class="button primary game-play" href="/games/drone-merge/"><span data-en="Start merging">开始合成</span> <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
 </section>
 </main>
-<footer class="footer wrap"><span>© <span id="year">2026</span> 低空星球</span><a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">苏ICP备2025183953号-2</a><div class="footer-end"><a class="admin-entry" id="admin-entry" href="/admin/">管理端登录 <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a><span>让每一次起飞，都有所相遇。</span></div></footer>
-<dialog id="download-dialog" aria-labelledby="download-title"><button class="dialog-close" aria-label="关闭提示">×</button><h2 id="download-title">即将起飞</h2><p>app正在紧锣密鼓的筹备中。</p><button class="button primary dialog-dismiss">好的，期待</button></dialog>
-<dialog id="android-download-dialog" aria-labelledby="android-download-title"><button class="dialog-close" aria-label="关闭提示">×</button><h2 id="android-download-title">在浏览器中下载</h2><p id="android-download-tip">点击微信右上角“···”，选择“在浏览器打开”，即可下载 Android 安装包。</p><button class="button primary" id="copy-android-link">复制下载地址</button><button class="dialog-dismiss dialog-secondary">知道了</button></dialog>
-<dialog id="harmony-download-dialog" aria-labelledby="harmony-download-title"><button class="dialog-close" aria-label="关闭提示">×</button><h2 id="harmony-download-title">在浏览器中下载</h2><p id="harmony-download-tip">点击微信右上角“···”，选择“在浏览器打开”，即可下载鸿蒙 HAP 测试包。</p><button class="button primary" id="copy-harmony-link">复制下载地址</button><button class="dialog-dismiss dialog-secondary">知道了</button></dialog>
-<dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title"><button class="dialog-close" aria-label="关闭小程序码">×</button><h2 id="code-title">微信扫一扫，进入低空星球</h2><img src="/src/landing/assets/miniprogram-code.jpg" alt="低空星球微信小程序码" width="430" height="430"><a class="button primary" id="download-code" href="#code-dialog" download="低空星球-小程序码.jpg">保存小程序码 <svg><use href="#icon-download"/></svg></a></dialog>
+<footer class="footer wrap"><span>© <span id="year">2026</span> <span data-en="Low Altitude Planet">低空星球</span></span>
+  <a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">苏ICP备2025183953号-2</a>
+  <div class="footer-end">
+    <a class="admin-entry" id="admin-entry" href="/admin/"><span data-en="Admin sign-in">管理端登录</span> <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+    <span data-en="Meet someone new on every flight.">让每一次起飞，都有所相遇。</span>
+  </div>
+</footer>
+<dialog id="download-dialog" aria-labelledby="download-title">
+  <button class="dialog-close" aria-label="关闭提示" data-en-aria-label="Close dialog">×</button>
+  <h2 id="download-title" data-en="Coming soon">即将起飞</h2>
+  <p data-en="We’re working on the iOS app. Stay tuned!">iOS App 正在紧锣密鼓地筹备中，敬请期待。</p>
+  <button class="button primary dialog-dismiss" data-en="Got it">好的，期待</button>
+</dialog>
+<dialog id="android-download-dialog" aria-labelledby="android-download-title">
+  <button class="dialog-close" aria-label="关闭提示" data-en-aria-label="Close dialog">×</button>
+  <h2 id="android-download-title" data-en="Download in your browser">在浏览器中下载</h2>
+  <p id="android-download-tip" data-en="Tap “···” in the top right of WeChat and select “Open in Browser” to download the Android APK.">点击微信右上角“···”，选择“在浏览器打开”，即可下载 Android 安装包。</p>
+  <button class="button primary" id="copy-android-link" data-en="Copy download link">复制下载地址</button>
+  <button class="dialog-dismiss dialog-secondary" data-en="Got it">知道了</button>
+</dialog>
+<dialog id="harmony-download-dialog" aria-labelledby="harmony-download-title">
+  <button class="dialog-close" aria-label="关闭提示" data-en-aria-label="Close dialog">×</button>
+  <h2 id="harmony-download-title" data-en="Download in your browser">在浏览器中下载</h2>
+  <p id="harmony-download-tip" data-en="Tap “···” in the top right of WeChat and select “Open in Browser” to download the HarmonyOS test package.">点击微信右上角“···”，选择“在浏览器打开”，即可下载鸿蒙 HAP 测试包。</p>
+  <button class="button primary" id="copy-harmony-link" data-en="Copy download link">复制下载地址</button>
+  <button class="dialog-dismiss dialog-secondary" data-en="Got it">知道了</button>
+</dialog>
+<dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title">
+  <button class="dialog-close" aria-label="关闭小程序码" data-en-aria-label="Close WeChat code">×</button>
+  <h2 id="code-title" data-en="Scan in WeChat to open Low Altitude Planet">微信扫一扫，进入低空星球</h2>
+  <img src="/src/landing/assets/miniprogram-code.jpg" alt="低空星球微信小程序码" data-en-alt="Low Altitude Planet Mini Program code" width="430" height="430">
+  <a class="button primary" id="download-code" href="#code-dialog" download="低空星球-小程序码.jpg" data-en-download="Low-Altitude-Planet-WeChat.jpg"><span data-en="Save WeChat code">保存小程序码</span> <svg><use href="#icon-download"/></svg></a>
+</dialog>
 <script type="module" src="/src/landing/app.js"></script>
 </body>
 </html>

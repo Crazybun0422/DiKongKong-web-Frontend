@@ -2497,7 +2497,7 @@ onBeforeUnmount(() => {
             </a-tag>
           </template>
           <template v-else-if="column.key === 'paymentType'">
-            {{ paymentTypeText(record.paymentType) }}<template v-if="record.orderType === 'MARKET'"> ＋ FLP</template>
+            {{ paymentTypeText(record.paymentType) }}<template v-if="record.orderType === 'MARKET' && Number(record.flpAmount) > 0"> ＋ FLP</template>
           </template>
           <template v-else-if="column.key === 'amount'">
             {{ record.paymentType === 'FLP' ? '—' : formatAmount(record.amount) }}

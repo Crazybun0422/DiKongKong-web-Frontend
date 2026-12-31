@@ -1,0 +1,21 @@
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid var(--line, var(--admin-line));
+  background: transparent;
+  border-radius: 8px;
+  color: var(--text, var(--admin-text));
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.language-switch:hover, .language-switch:focus-visible {
+  color: var(--lime, var(--admin-lime));
+  border-color: currentColor;
+}

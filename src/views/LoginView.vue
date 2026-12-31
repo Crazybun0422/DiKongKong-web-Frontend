@@ -1,18 +1,41 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { messages } from '../i18n'
+import { bindLanguageSwitch } from '../i18n/publicLanguage'
 import AdminAuthPanel from '../components/AdminAuthPanel.vue'
 import brandLogo from '../landing/assets/logo.png'
 import planetImage from '../landing/assets/orbit-and-map-fallback-v4.webp'
 import planetVideo from '../landing/assets/orbit-and-map-v4.mp4'
 
 const planetPlaying = ref(false)
+const languageSwitch = ref()
+// Only the public login flow follows the homepage preference.
+const { t, locale } = useI18n({ useScope: 'local', inheritLocale: false, locale: 'zh-CN', messages })
+const previousLang = document.documentElement.lang
+const previousTitle = document.title
+let unbind
+onMounted(() => {
+  unbind = bindLanguageSwitch(languageSwitch.value, language => {
+    locale.value = language
+    document.title = t('loginPage.title')
+  })
+})
+onBeforeUnmount(() => {
+  unbind?.()
+  document.documentElement.lang = previousLang
+  document.title = previousTitle
+})
 </script>
 
 <template>
   <div class="auth-page">
     <header class="auth-header">
-      <a class="auth-brand" href="/"><img :src="brandLogo" alt="低空星球" /><span>低空星球</span></a>
-      <a class="back-home" href="/">返回官网 <span aria-hidden="true">↗</span></a>
+      <a class="auth-brand" href="/"><img :src="brandLogo" alt="" /><span>{{ t('loginPage.brand') }}</span></a>
+      <div class="auth-actions">
+        <a class="back-home" href="/">{{ t('loginPage.home') }} <span aria-hidden="true">↗</span></a>
+        <button ref="languageSwitch" type="button" class="language-switch" lang="en" aria-label="Switch to English">EN</button>
+      </div>
     </header>
     <main class="auth-main">
       <div class="auth-planet" aria-hidden="true">
@@ -22,18 +45,18 @@ const planetPlaying = ref(false)
       </div>
       <section class="auth-story" aria-labelledby="auth-title">
         <span class="auth-eyebrow">LOW ALTITUDE PLANET / ADMIN</span>
-        <h1 id="auth-title">让飞行，<br /><span>连接更多可能。</span></h1>
-        <p>连接每一份热爱，<br />用心管理星球的每一天。</p>
+        <h1 id="auth-title">{{ t('loginPage.headline') }}<br /><span>{{ t('loginPage.highlight') }}</span></h1>
+        <p>{{ t('loginPage.intro') }}<br />{{ t('loginPage.detail') }}</p>
       </section>
       <section class="auth-entry" aria-labelledby="entry-title">
-        <span class="entry-badge"><i aria-hidden="true"></i> 星球管理中心</span>
-        <h2 id="entry-title">欢迎回来</h2>
-        <p class="entry-description">登录管理账户，开始今天的工作。</p>
+        <span class="entry-badge"><i aria-hidden="true"></i> {{ t('loginPage.badge') }}</span>
+        <h2 id="entry-title">{{ t('loginPage.welcome') }}</h2>
+        <p class="entry-description">{{ t('loginPage.description') }}</p>
         <AdminAuthPanel />
-        <p class="auth-note">探索天空，也照顾好每一位飞行伙伴。</p>
+        <p class="auth-note">{{ t('loginPage.note') }}</p>
       </section>
     </main>
-    <footer class="auth-footer"><span>低空星球 · 管理中心</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">苏ICP备2025183953号-2</a></footer>
+    <footer class="auth-footer"><span>{{ t('loginPage.title') }}</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">苏ICP备2025183953号-2</a></footer>
   </div>
 </template>
 
@@ -63,6 +86,24 @@ const planetPlaying = ref(false)
 .auth-note { color: var(--admin-muted); font-size: 11px; margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--admin-line); }
 .auth-footer { border-top: 1px solid var(--admin-line); display: flex; justify-content: space-between; gap: 12px; padding: 24px 0; color: var(--admin-muted); font-size: 12px; }
 .auth-footer a { color: inherit; }
-@media (max-width: 960px) { .auth-page { width: calc(100% - 48px); } .auth-main { gap: 32px; grid-template-columns: minmax(0,1fr) 380px; } .auth-story h1 { font-size: 40px; } }
+@media (max-width: 960px) { .auth-page { width: calc(100% - 48px); } .auth-main { gap: 32px; grid-template-columns: minmax(0,1fr) 380px; } .auth-story h1 { font-size: clamp(34px, 5.1vw, 40px); } }
 @media (max-width: 720px) { .auth-page { width: calc(100% - 32px); } .auth-header { min-height: 76px; } .auth-brand { font-size: 18px; gap: 10px; } .auth-brand img { width: 40px; height: 40px; } .auth-main { grid-template-columns: minmax(0,1fr); gap: 28px; padding: 32px 0; } .auth-story { min-height: 0; } .auth-eyebrow { font-size: 9px; letter-spacing: 2px; } .auth-story h1 { font-size: 34px; margin: 16px 0 0; } .auth-story p, .auth-planet { display: none; } .auth-entry { padding: 24px; width: 100%; max-width: 460px; justify-self: center; } .auth-entry h2 { font-size: 26px; margin-top: 20px; } .auth-footer { flex-wrap: wrap; font-size: 11px; } }
+.auth-actions { display: flex; align-items: center; gap: 28px; white-space: nowrap; }
+.auth-brand img { flex: none; }
+.auth-brand, .auth-story h1, .auth-footer > * { white-space: nowrap; }
+.auth-brand:lang(en) { letter-spacing: 0; }
+.auth-story h1:lang(en) { letter-spacing: -.035em; }
+@media (max-width: 520px) {
+  .auth-header { gap: 8px; }
+  .auth-actions { gap: 12px; }
+  .auth-brand:lang(en) { white-space: normal; font-size: 16px; line-height: 1.15; text-wrap: balance; }
+  .back-home { gap: 5px; }
+}
+@media (max-width: 380px) {
+  .auth-brand { font-size: 16px; gap: 6px; }
+  .auth-brand img { width: 34px; height: 34px; }
+  .auth-actions { gap: 8px; }
+  .auth-actions .language-switch { min-width: 44px; padding-inline: 6px; }
+  .auth-entry { padding-inline: 18px; }
+}
 </style>

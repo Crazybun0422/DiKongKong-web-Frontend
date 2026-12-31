@@ -2,7 +2,7 @@ const BASE_URL = process.env.ADMIN_CHECK_URL || 'http://127.0.0.1:5186';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const out = path.resolve(process.env.ADMIN_CHECK_OUTPUT || 'build/checks/admin-responsive'); fs.mkdirSync(out,{recursive:true});
-const routes = ['','airspace','users','online-users','groups','subscription-push','flp-pool','discovery-promotions','api-access','drone-leaderboard','planet-market','flight-meetups','settings'];
+const routes = ['','airspace','users','online-users','groups','subscription-push','flp-pool','discovery-promotions','mcp','api-access','drone-leaderboard','planet-market','flight-meetups','settings'];
 (async()=>{
  const browser = await chromium.launch({headless:true});
  const results=[];
@@ -15,6 +15,12 @@ const routes = ['','airspace','users','online-users','groups','subscription-push
     let data={content:[],records:[],items:[],totalElements:0,total:0,page:1,size:20,season:'2026-10',config:{},rows:[],list:[]};
     if(url.pathname.includes('/auth/profile')) data={username:'星球管理员',avatarUrl:''};
     if(url.pathname.includes('discovery-promotions')) data=[];
+    if(url.pathname==='/api/community-passphrases/admin/circles')
+      data={useDefault:true,circleIds:[],defaultCircleIds:[],items:[],page:1,total:0};
+    if(url.pathname==='/api/admin/mcp') return r.fulfill({json:{
+      settings:{enabled:false,minuteLimit:10,dayLimit:200,mapEnabled:true,uomEnabled:true,djiEnabled:true,temporaryEnabled:true},
+      resource:'https://example.invalid/mcp', members:[], activeUsers:0, metrics:[], serverTime:1798657200, callbacks:[],
+    }});
     return r.fulfill({json:{success:true,code:200,data}});
    }
    return r.continue();
@@ -39,6 +45,7 @@ const routes = ['','airspace','users','online-users','groups','subscription-push
       const removed=await page.getByRole('button',{name:/锚点绘制|清除锚点|保存瓦片图|连续保存/}).count();
       if(removed)throw Error('Removed map export controls are still visible');
     }
+    if(route==='mcp') await page.getByLabel('搜索用户授权').waitFor();
     if(route==='subscription-push') {
       const ghost=page.getByRole('button',{name:'更新落地页 >'});
       const checkGhost=async()=>{const color=await ghost.evaluate(e=>getComputedStyle(e).color);if(color!=='rgb(255, 255, 255)')throw Error('Ghost button must use white text: '+color);};

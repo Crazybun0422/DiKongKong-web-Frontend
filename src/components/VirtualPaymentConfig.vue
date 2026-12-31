@@ -49,8 +49,8 @@ onMounted(load)
 </script>
 
 <template>
-  <a-card title="微信虚拟支付 · 会员与群解锁" style="margin-bottom:24px">
-    <a-alert type="info" show-icon message="使用小程序虚拟支付的 OfferID / AppKey。Android、鸿蒙通过小程序收银台完成支付。" style="margin-bottom:20px" />
+  <a-card title="微信虚拟支付 · 会员、群解锁与星球有市" style="margin-bottom:24px">
+    <a-alert type="info" show-icon message="星球有市共用本页支付参数。套餐填写微信道具 ID 后使用虚拟支付，留空使用普通微信支付。iOS 小程序的商城订单均使用普通微信支付。" style="margin-bottom:20px" />
     <a-spin :spinning="loading">
       <a-form :model="form" layout="vertical" @finish="save">
         <a-form-item label="开放虚拟支付"><a-switch v-model:checked="form.enabled" /></a-form-item>

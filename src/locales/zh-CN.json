@@ -46,6 +46,7 @@
     "subscription": "订阅推送",
     "flpPool": "FLP矿池",
     "discoveryPromotions": "发现页推广",
+    "mcp": "MCP 服务管理",
     "apiAccess": "API接入管理",
     "settings": "设置"
   },
@@ -215,6 +216,19 @@
     "previewSubtitle": "在管理平台中的预期效果",
     "zoomLabel": "缩放"
   },
+  "loginPage": {
+    "brand": "低空星球",
+    "home": "返回官网",
+    "title": "低空星球 · 管理中心",
+    "headline": "让飞行，",
+    "highlight": "连接更多可能。",
+    "intro": "连接每一份热爱，",
+    "detail": "用心管理星球的每一天。",
+    "badge": "星球管理中心",
+    "welcome": "欢迎回来",
+    "description": "登录管理账户，开始今天的工作。",
+    "note": "探索天空，也照顾好每一位飞行伙伴。"
+  },
   "auth": {
     "loginTab": "登录",
     "registerTab": "注册",
@@ -244,6 +258,8 @@
     "enterPassword": "请输入密码"
   },
   "captcha": {
+    "background": "滑动验证背景",
+    "piece": "滑动验证拼图",
     "title": "请完成滑动验证",
     "verifying": "验证中...",
     "close": "关闭",

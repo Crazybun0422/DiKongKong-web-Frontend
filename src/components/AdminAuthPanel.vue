@@ -2,13 +2,14 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { authError } from '../i18n/authError'
 import { message } from 'ant-design-vue'
 import { LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons-vue'
 import CaptchaDialog from './CaptchaDialog.vue'
 import http, { setAuthToken } from '../services/http'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n({ useScope: 'parent' })
 
 const activeTabKey = ref('login')
 
@@ -40,6 +41,16 @@ const loginRules = computed(() => ({
   password: [{ required: true, message: t('auth.enterPassword'), trigger: 'blur' }],
 }))
 
+// Refresh errors already shown without clearing input or validating untouched fields.
+const invalidFields = new Set()
+const recordValidation = (field, valid) => {
+  if (valid) invalidFields.delete(field)
+  else invalidFields.add(field)
+}
+watch(locale, () => {
+  if (invalidFields.size) loginFormRef.value?.validateFields([...invalidFields]).catch(() => {})
+}, { flush: 'post' })
+
 const validateConfirmPassword = (_rule, value) => {
   if (!value) {
     return Promise.reject(t('auth.enterPasswordAgain'))
@@ -60,26 +71,7 @@ const registerRules = computed(() => ({
   ],
 }))
 
-const extractErrorMessage = (error) => {
-  const fallback = t('messages.requestFailed')
-  const data = error?.response?.data
-  if (!data) {
-    return error?.message || fallback
-  }
-  if (typeof data === 'string') {
-    return data
-  }
-  if (data.msg) {
-    return data.msg
-  }
-  if (typeof data.message === 'string') {
-    return data.message
-  }
-  if (data.message && typeof data.message === 'object') {
-    return Object.values(data.message).join('、')
-  }
-  return fallback
-}
+const extractErrorMessage = error => authError(error, locale.value, t('messages.requestFailed'))
 
 const clearLoginForm = () => {
   loginForm.password = ''
@@ -186,7 +178,7 @@ watch(
       <a-tabs v-model:activeKey="activeTabKey" centered size="large">
         <a-tab-pane :key="'login'" :tab="t('auth.loginTab')">
           <a-form ref="loginFormRef" :model="loginForm" :rules="loginRules" layout="vertical" autocomplete="off"
-            @finish="handleLogin">
+            @validate="recordValidation" @finish="handleLogin">
             <a-form-item :label="t('auth.adminAccount')" name="username">
               <a-input v-model:value="loginForm.username" size="large" :placeholder="t('auth.adminAccountPlaceholder')">
                 <template #prefix>

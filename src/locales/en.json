@@ -46,6 +46,7 @@
     "subscription": "Subscription Push",
     "flpPool": "FLP Pool",
     "discoveryPromotions": "Discovery Promotions",
+    "mcp": "MCP Service",
     "apiAccess": "API Access",
     "settings": "Settings"
   },
@@ -215,6 +216,19 @@
     "previewSubtitle": "Final appearance in the console",
     "zoomLabel": "Zoom"
   },
+  "loginPage": {
+    "brand": "Low Altitude Planet",
+    "home": "Home",
+    "title": "Low Altitude Planet · Admin Console",
+    "headline": "Every flight",
+    "highlight": "connects us.",
+    "intro": "Bring pilots together.",
+    "detail": "Keep the community running every day.",
+    "badge": "Admin Console",
+    "welcome": "Welcome back",
+    "description": "Sign in with your administrator account.",
+    "note": "Help every pilot feel at home in the skies."
+  },
   "auth": {
     "loginTab": "Sign In",
     "registerTab": "Register",
@@ -244,7 +258,9 @@
     "enterPassword": "Enter password"
   },
   "captcha": {
-    "title": "Complete the slider verification",
+    "background": "Slider puzzle background",
+    "piece": "Slider puzzle piece",
+    "title": "Slide to verify",
     "verifying": "Verifying...",
     "close": "Close",
     "failed": "Verification failed, try again"

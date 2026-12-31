@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { DownOutlined, MenuOutlined, ArrowUpOutlined, CompassOutlined, EnvironmentOutlined, TeamOutlined, RadarChartOutlined, ApartmentOutlined, NotificationOutlined, WalletOutlined, AppstoreOutlined, ApiOutlined, TrophyOutlined, ShoppingOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons-vue'
+import { DownOutlined, MenuOutlined, ArrowUpOutlined, CompassOutlined, EnvironmentOutlined, TeamOutlined, RadarChartOutlined, ApartmentOutlined, NotificationOutlined, WalletOutlined, AppstoreOutlined, ApiOutlined, LinkOutlined, TrophyOutlined, ShoppingOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import { AUTH_TOKEN_KEY } from '../services/http'
 import { fetchProfile } from '../services/profile'
 import ProfileModal from '../components/ProfileModal.vue'
@@ -23,6 +23,7 @@ const menuItems = computed(() => [
   { key: 'subscriptionPush', group: '用户与运营', icon: NotificationOutlined, label: t('navigation.subscription'), path: { name: 'subscriptionPush' } },
   { key: 'flpPool', group: '平台管理', icon: WalletOutlined, label: t('navigation.flpPool'), path: { name: 'flpPool' } },
   { key: 'discoveryPromotions', group: '用户与运营', icon: AppstoreOutlined, label: t('navigation.discoveryPromotions'), path: { name: 'discoveryPromotions' } },
+  { key: 'mcp', group: '平台管理', icon: LinkOutlined, label: t('navigation.mcp'), path: { name: 'mcp' } },
   { key: 'apiAccess', group: '平台管理', icon: ApiOutlined, label: t('navigation.apiAccess'), path: { name: 'apiAccess' } },
   { key: 'droneLeaderboard', group: '用户与运营', icon: TrophyOutlined, label: '涂鸦飞行天梯', path: { name: 'droneLeaderboard' } },
   { key: 'planetMarket', group: '用户与运营', icon: ShoppingOutlined, label: '星球有市', path: { name: 'planetMarket' } },
