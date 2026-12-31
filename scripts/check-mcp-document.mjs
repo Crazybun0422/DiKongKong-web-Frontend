@@ -129,6 +129,7 @@ try {
   if (output) await page.screenshot({ path: path.join(output, 'workbuddy.png') })
   const raw = await read('mcp.html', /^text\/html/)
   for (const term of ['query_airspace', 'geocode_address', 'reverse_geocode', 'query_temporary_zones',
+    '适飞空域', '管制空域', 'recheckRequired=true',
     'query_sky_glow', 'skyGlow.index', '4 台客户端', '每分钟最多 20 次', '每天最多 1000 次', '自行查询',
     '禁止访问', 'tools/list', 'WorkBuddy', 'mcp-remote@0.21.1']) assert.ok(raw.includes(term), term)
   assert.deepEqual(failures, [])
